@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediSlide AI - 医療従事者向けプレゼン資料（PPTX）自動生成</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts (Inter + Noto Sans JP) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- PptxGenJS for PowerPoint (.pptx) generation -->
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            medical: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              300: '#5eead4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              800: '#115e59',
+              900: '#134e4a',
+            },
+            trust: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              200: '#bfdbfe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              800: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 16:9 スライドプレビュー領域の比率維持スタイル */
+    .slide-canvas-wrapper {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+    }
+    /* スクロールバーの洗練 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* 編集可能領域のホバー強調 */
+    [contenteditable="true"]:hover {
+      outline: 2px dashed rgba(13, 148, 136, 0.45);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+    [contenteditable="true"]:focus {
+      outline: 2px solid #0d9488;
+      outline-offset: 2px;
+      border-radius: 6px;
+      background-color: rgba(240, 253, 250, 0.75);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-medical-200 selection:text-medical-900 min-h-screen flex flex-col">
+
+  <!-- ヘッダーバー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center space-x-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-medical-600 to-trust-700 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i class="fa-solid fa-staff-snake text-lg"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center space-x-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+              MediSlide AI
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-medical-50 text-medical-700 border border-medical-200">
+              医療従事者向け PPTX ジェネレーター
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 truncate hidden md:block">
+            キーワード・Web根拠・対象者別トーンから「一目で伝わる」PowerPoint資料を自動作成
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+        <button
+          id="apiKeyBtn"
+          type="button"
+          class="text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
+          title="Gemini APIキーを設定します"
+        >
+          <i class="fa-solid fa-key"></i>
+          <span class="hidden sm:inline">APIキー設定</span>
+          <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-rose-500" aria-label="APIキー未設定"></span>
+        </button>
+
+        <button
+          id="sampleBtn"
+          type="button"
+          class="text-xs sm:text-sm font-medium text-medical-700 bg-medical-50 hover:bg-medical-100 border border-medical-200 px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
+        >
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>サンプル入力</span>
+        </button>
+
+        <button
+          id="headerDownloadBtn"
+          type="button"
+          disabled
+          class="disabled:opacity-40 disabled:cursor-not-allowed bg-medical-600 hover:bg-medical-700 text-white text-xs sm:text-sm font-bold px-3.5 sm:px-4 py-2 rounded-xl shadow-sm transition flex items-center space-x-2"
+        >
+          <i class="fa-solid fa-file-powerpoint"></i>
+          <span class="hidden sm:inline">PPTXダウンロード</span>
+          <span class="sm:hidden">PPTX</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+
+  <!-- APIキー設定モーダル -->
+  <div id="apiKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true" aria-labelledby="apiKeyModalTitle">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="apiKeyModalTitle" class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-key text-medical-600"></i> Gemini APIキー設定
+          </h2>
+          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+            このアプリを使うには、ご自身のGemini APIキーが必要です。キーはこのブラウザ内にだけ保存され、GoogleのAPI以外には送信されません。
+          </p>
+        </div>
+        <button id="apiKeyCloseBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1" aria-label="閉じる">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="bg-medical-50 border border-medical-200 rounded-xl p-3 text-xs text-slate-700 leading-relaxed">
+        APIキーは
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="font-bold text-medical-700 underline">Google AI Studio</a>
+        で無料で取得できます。「APIキーを作成」から発行したキーを、下に貼り付けて保存してください。
+      </div>
+
+      <div>
+        <label for="apiKeyInput" class="block text-xs font-bold text-slate-600 mb-1.5">Gemini APIキー</label>
+        <input
+          type="password"
+          id="apiKeyInput"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="AIza..."
+          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
+        />
+        <p id="apiKeySavedNote" class="hidden text-[11px] text-medical-700 mt-1.5 font-medium">保存済みのキーがあります。変更する場合だけ新しいキーを入力してください。</p>
+      </div>
+
+      <div class="flex items-center gap-2 pt-1">
+        <button id="apiKeySaveBtn" type="button" class="flex-1 bg-medical-600 hover:bg-medical-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition">
+          保存する
+        </button>
+        <button id="apiKeyDeleteBtn" type="button" class="hidden text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-4 py-2.5 rounded-xl transition">
+          削除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知エリア -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none max-w-sm"></div>
+
+  <!-- 非表示ファイル入力（手持ち画像・別生成画像の取り込み用） -->
+  <input type="file" id="imageUploadInput" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- 左カラム：入力＆ターゲット設定パネル（5列） -->
+    <section class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+        <div class="flex items-center space-x-2">
+          <span class="w-6 h-6 rounded-full bg-medical-600 text-white text-xs font-bold flex items-center justify-center">1</span>
+          <h2 class="text-base font-bold text-slate-900">発表のテーマと対象者を設定</h2>
+        </div>
+        <span class="text-[11px] text-slate-400 font-medium">Web検索グラウンディング対応</span>
+      </div>
+
+      <!-- 1. 発表する相手（ターゲット）選択 -->
+      <div class="space-y-2">
+        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+          誰に向けたプレゼンテーションですか？ <span class="text-rose-500">*</span>
+        </label>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="targetAudienceGroup">
+          <button
+            type="button"
+            data-target="general"
+            class="target-btn text-left p-3 rounded-xl border-2 border-medical-600 bg-medical-50/70 transition flex items-start space-x-2.5"
+          >
+            <div class="w-8 h-8 rounded-lg bg-medical-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+              <i class="fa-solid fa-users text-sm"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-slate-900">一般・患者・地域住民</div>
+              <div class="text-[11px] text-slate-600 leading-snug mt-0.5">噛み砕いた表現・安心感・行動のしやすさ重視</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-target="colleagues"
+            class="target-btn text-left p-3 rounded-xl border border-slate-200 hover:border-medical-300 bg-white transition flex items-start space-x-2.5"
+          >
+            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+              <i class="fa-solid fa-user-nurse text-sm"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-slate-900">院内の同僚・多職種</div>
+              <div class="text-[11px] text-slate-600 leading-snug mt-0.5">現場課題・業務フロー・実践ポイント共有</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-target="partners"
+            class="target-btn text-left p-3 rounded-xl border border-slate-200 hover:border-medical-300 bg-white transition flex items-start space-x-2.5"
+          >
+            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+              <i class="fa-solid fa-handshake-angle text-sm"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-slate-900">関連医療機関・介護施設</div>
+              <div class="text-[11px] text-slate-600 leading-snug mt-0.5">連携メリット・基準・客観的根拠を重視</div>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            data-target="executives"
+            class="target-btn text-left p-3 rounded-xl border border-slate-200 hover:border-medical-300 bg-white transition flex items-start space-x-2.5"
+          >
+            <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5">
+              <i class="fa-solid fa-chart-line text-sm"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-slate-900">病院経営層・管理職</div>
+              <div class="text-[11px] text-slate-600 leading-snug mt-0.5">結論ファースト・制度動向・質と効率の両立</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. キーワード・説明文入力 -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="topicInput" class="block text-xs font-bold uppercase tracking-wider text-slate-600">
+            キーワード・伝えたい内容（メモ程度でOK） <span class="text-rose-500">*</span>
+          </label>
+          <span id="charCount" class="text-[11px] text-slate-400">0文字</span>
+        </div>
+        <textarea
+          id="topicInput"
+          rows="5"
+          placeholder="例：糖尿病の重症化予防、定期受診の大切さ、食事と運動のちょっとしたコツ。地域住民向けの市民公開講座で10分程度で話す想定。"
+          class="w-full rounded-xl border border-slate-300 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20 p-3.5 text-sm text-slate-800 placeholder:text-slate-400 transition resize-y"
+        ></textarea>
+      </div>
+
+      <!-- 3. スライド枚数＆補足オプション -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="slideCountSelect" class="block text-xs font-bold text-slate-600 mb-1.5">
+            構成ボリューム（目安）
+          </label>
+          <select
+            id="slideCountSelect"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
+          >
+            <option value="4">コンパクト（表紙＋本編3枚 / 約3〜5分）</option>
+            <option value="5" selected>標準（表紙＋本編4枚 / 約5〜8分）</option>
+            <option value="7">しっかり解説（表紙＋本編6枚 / 約10分）</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="presenterRoleInput" class="block text-xs font-bold text-slate-600 mb-1.5">
+            発表者・所属（任意・表紙に記載）
+          </label>
+          <input
+            type="text"
+            id="presenterRoleInput"
+            placeholder="例：〇〇病院 地域医療連携室 / 看護師"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
+          />
+        </div>
+      </div>
+
+      <!-- 4. ピクトグラム風イラスト自動挿入オプション -->
+      <div class="bg-trust-50/80 p-3.5 rounded-xl border border-trust-200/80 flex items-center justify-between">
+        <div class="pr-3">
+          <div class="text-xs font-bold text-trust-900 flex items-center space-x-1.5">
+            <i class="fa-solid fa-shapes text-trust-600"></i>
+            <span>ピクトグラム風イラスト自動挿入</span>
+            <span class="text-[10px] bg-trust-600 text-white px-1.5 py-0.5 rounded font-semibold">ICON</span>
+          </div>
+          <p class="text-[11px] text-trust-800 mt-1 leading-tight">
+            複雑すぎない、シンプルでかわいらしいピクトグラム調の医療イラストを自動生成します（後から画像差し替えも可能）
+          </p>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input type="checkbox" id="useImageGenToggle" class="sr-only peer" checked />
+          <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-trust-600"></div>
+        </label>
+      </div>
+
+      <!-- 生成実行ボタン -->
+      <button
+        id="generateBtn"
+        type="button"
+        class="w-full bg-gradient-to-r from-medical-600 to-trust-700 hover:from-medical-700 hover:to-trust-800 text-white font-bold py-3.5 px-5 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2.5 text-sm sm:text-base"
+      >
+        <i class="fa-solid fa-magnifying-glass-chart"></i>
+        <span>根拠を調査してスライドを生成</span>
+      </button>
+
+      <!-- 根拠・設計ポリシー案内 -->
+      <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 text-[11px] text-slate-600 space-y-1.5 leading-relaxed">
+        <div class="font-bold text-slate-700 flex items-center space-x-1.5">
+          <i class="fa-solid fa-shield-halved text-medical-600"></i>
+          <span>事実ベース＆印象に残る構成ルール</span>
+        </div>
+        <ul class="list-disc list-inside space-y-0.5 text-slate-500">
+          <li>Google検索で最新のガイドライン・制度・統計を確認し、憶測を抑えて構成します。</li>
+          <li>1スライド1メッセージ・要点3点以内を目安に、一目で伝わるレイアウトを自動選択します。</li>
+          <li>生成後のスライド内テキストはクリックして直接編集できます。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 右カラム：スライドプレビュー＆PPTX出力ワークスペース（7列） -->
+    <section class="lg:col-span-7 space-y-5">
+
+      <!-- 初期状態（未生成時）の案内カード -->
+      <div id="emptyStateCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[480px]">
+        <div class="w-16 h-16 rounded-2xl bg-medical-50 text-medical-600 flex items-center justify-center text-2xl mb-4 border border-medical-100">
+          <i class="fa-solid fa-display"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800 mb-2">
+          ここに「一目で伝わる」スライドプレビューが表示されます
+        </h3>
+        <p class="text-sm text-slate-500 max-w-md mb-6 leading-relaxed">
+          左側にキーワードやメモを入力し、発表する相手を選んで<strong>「根拠を調査してスライドを生成」</strong>を押してください。Web検索で裏付けを取った構成案を作成し、そのままPowerPoint（.pptx）として保存できます。
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-xl text-left">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-xs font-bold text-medical-700 mb-1">① 相手に合わせて変換</div>
+            <p class="text-[11px] text-slate-500">患者向けは優しく、経営層や連携先には根拠と結論を明確に。</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-xs font-bold text-medical-700 mb-1">② ざっくり印象に残す</div>
+            <p class="text-[11px] text-slate-500">情報過多を避け、大きな見出しと要点・ピクトグラムで視覚化。</p>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="text-xs font-bold text-medical-700 mb-1">③ PPTXで即ダウンロード</div>
+            <p class="text-[11px] text-slate-500">スピーカーノートや参照Web情報源もまとめた.pptxを出力。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 生成中ローディングカード -->
+      <div id="loadingCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[480px]">
+        <div class="relative w-16 h-16 mb-5">
+          <div class="w-16 h-16 rounded-full border-4 border-medical-100 border-t-medical-600 animate-spin"></div>
+          <i class="fa-solid fa-magnifying-glass text-medical-700 text-lg absolute inset-0 flex items-center justify-center"></i>
+        </div>
+        <h3 id="loadingTitle" class="text-base sm:text-lg font-bold text-slate-800 mb-1.5">
+          Webから最新情報・根拠を調査中...
+        </h3>
+        <p id="loadingSubtext" class="text-xs sm:text-sm text-slate-500 max-w-md">
+          発表対象者に合わせた表現と、一目で理解できるスライド構成を組み立てています。
+        </p>
+      </div>
+
+      <!-- 生成後ワークスペース -->
+      <div id="workspaceContainer" class="hidden space-y-4">
+
+        <!-- ワークスペース上部ツールバー -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+            <span id="activeAudienceBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-medical-50 text-medical-800 border border-medical-200">
+              対象者モード
+            </span>
+            <span id="slideCounterBadge" class="text-xs font-semibold text-slate-500 px-2">
+              スライド 1 / 5
+            </span>
+          </div>
+
+          <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+            <button
+              id="uploadImageBtn"
+              type="button"
+              class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
+              title="Gemini等で別生成した画像や手持ち画像をこのスライドに取り込みます"
+            >
+              <i class="fa-solid fa-file-arrow-up text-medical-600"></i>
+              <span>画像を取り込む</span>
+            </button>
+            <button
+              id="copyPromptBtn"
+              type="button"
+              class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
+              title="Gemini等で別生成するためのシンプル＆かわいいピクトグラム風プロンプトをコピー"
+            >
+              <i class="fa-regular fa-copy text-trust-600"></i>
+              <span class="hidden md:inline">プロンプトコピー</span>
+            </button>
+            <button
+              id="regenImageBtn"
+              type="button"
+              class="bg-trust-50 hover:bg-trust-100 text-trust-800 border border-trust-200 text-xs sm:text-sm font-bold px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
+            >
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>ピクトグラム生成</span>
+            </button>
+            <button
+              id="downloadMainBtn"
+              type="button"
+              class="bg-medical-600 hover:bg-medical-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-sm transition flex items-center space-x-2"
+            >
+              <i class="fa-solid fa-download"></i>
+              <span>PPTXファイルをダウンロード</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 16:9 スライドプレビュー本体 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-5">
+          <div id="slidePreviewStage" class="slide-canvas-wrapper rounded-xl border border-slate-200 shadow-inner overflow-hidden relative bg-white">
+            <!-- JSでスライド中身を描画 -->
+          </div>
+
+          <!-- 前後ページ送り＆レイアウト切り替えバー -->
+          <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+            <div class="flex items-center space-x-2">
+              <button
+                id="prevSlideBtn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 text-xs font-bold text-slate-700 flex items-center space-x-1 transition"
+              >
+                <i class="fa-solid fa-chevron-left"></i>
+                <span>前へ</span>
+              </button>
+              <button
+                id="nextSlideBtn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 text-xs font-bold text-slate-700 flex items-center space-x-1 transition"
+              >
+                <span>次へ</span>
+                <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+
+            <div id="layoutSwitcher" class="flex items-center space-x-1.5">
+              <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">レイアウト:</span>
+              <button type="button" data-layout="bullets3" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">要点3つ</button>
+              <button type="button" data-layout="twoColumn" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">2カラム対比</button>
+              <button type="button" data-layout="highlight" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">強調メッセージ</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- サムネイル一覧 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3.5">
+          <div class="text-xs font-bold text-slate-500 mb-2.5 flex items-center justify-between">
+            <span>スライド一覧（クリックで切り替え）</span>
+            <span class="text-[11px] font-normal text-slate-400">スライド内の文字は直接クリックして修正可能</span>
+          </div>
+          <div id="thumbnailStrip" class="flex space-x-3 overflow-x-auto pb-1">
+            <!-- JSでサムネイル描画 -->
+          </div>
+        </div>
+
+        <!-- スピーカーノート＆参照Webソース -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h4 class="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
+                <i class="fa-solid fa-microphone-lines text-medical-600"></i>
+                <span>発表者用スピーカーノート（話し方のヒント）</span>
+              </h4>
+            </div>
+            <p
+              id="speakerNoteText"
+              contenteditable="true"
+              class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-200/70 min-h-[84px]"
+            ></p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
+            <h4 class="text-xs font-bold text-slate-700 flex items-center space-x-1.5 mb-2">
+              <i class="fa-solid fa-link text-trust-600"></i>
+              <span>Web検索で確認した参照情報源</span>
+            </h4>
+            <div id="sourcesList" class="text-xs text-slate-600 space-y-1.5 max-h-[108px] overflow-y-auto pr-1">
+              <!-- JSで引用元リンクを描画 -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // アプリケーション全体の状態管理
+    const appState = {
+      targetAudience: 'general',
+      presentationData: null,
+      sources: [],
+      currentSlideIndex: 0,
+      isGenerating: false,
+      autoGenerateImages: true
+    };
+
+    // ターゲット別プロファイル定義
+    const TARGET_PROFILES = {
+      general: {
+        label: '一般・患者・地域住民向け',
+        badgeText: '患者・地域住民向けモード',
+        sampleTopic: '高齢者のフレイル（虚弱）予防：今日から自宅でできる「栄養・運動・社会参加」の3つの習慣と、早期に気づくためのチェックポイント',
+        instruction: '専門用語や医学略語は使わず、小学生や高齢者にも一読で理解できる優しく温かい言葉に噛み砕いてください。不安を煽らず、今日から実践できる具体的な行動や安心感を伝える表現にしてください。',
+        imageStyle: 'very simple cute pictogram icon style, rounded chubby shapes, friendly minimal character or symbol, soft pastel mint and sky blue palette, generous white space, clean solid background, no complex details, no shading gradients, no text, no letters, no numbers'
+      },
+      colleagues: {
+        label: '院内の同僚・多職種スタッフ向け',
+        badgeText: '院内スタッフ・多職種共有モード',
+        sampleTopic: '病棟における誤嚥性肺炎予防プロトコルの見直し：看護師・リハビリ職・管理栄養士の連携フローと口腔ケア実施率向上の具体策',
+        instruction: '医療現場の共通言語を適切に用い、多職種（医師・看護師・コメディカル）が同じ目線で動けるよう、現場の課題と具体的なアクション・業務フローの要点を簡潔かつ実践的にまとめてください。',
+        imageStyle: 'simple cute medical pictogram style, minimalist rounded shapes, friendly single motif, teal and navy flat icon look, lots of clean white space, no intricate background, no text, no letters, no numbers'
+      },
+      partners: {
+        label: '関連医療機関・介護施設・連携先向け',
+        badgeText: '地域医療・施設連携モード',
+        sampleTopic: '退院支援と地域包括ケア連携の強化：当院回復期リハビリ病棟からのスムーズな在宅・施設移行基準と情報共有シートの活用メリット',
+        instruction: '敬意と信頼感を大切にした丁寧でプロフェッショナルな表現にしてください。紹介元・紹介先双方のメリット、連携の基準、客観的な根拠データを明確に示し、円滑な地域連携を促す構成にしてください。',
+        imageStyle: 'clean cute pictogram icon style, simple rounded geometric and friendly human silhouette shapes, teal and soft blue accent, uncluttered pure white background, no complex scenes, no text, no letters'
+      },
+      executives: {
+        label: '病院経営層・管理職向け',
+        badgeText: '経営層・管理職提案モード',
+        sampleTopic: '最新診療報酬改定を踏まえた入退院支援加算の算定率向上施策：専従スタッフ配置による平均在院日数短縮と病床稼働率改善の試算',
+        instruction: '結論ファーストで論理的・簡潔に記述してください。最新制度の動向、現状のボトルネック、導入による定量的・定性的メリット（業務効率化・医療の質向上・経営貢献）を明確に示してください。',
+        imageStyle: 'minimalist cute pictogram badge style, single bold simple icon with soft rounded corners, navy and teal flat colors, plenty of clean white space, no cluttered details, no text, no letters'
+      }
+    };
+
+    // DOM要素参照
+    const topicInput = document.getElementById('topicInput');
+    const charCount = document.getElementById('charCount');
+    const slideCountSelect = document.getElementById('slideCountSelect');
+    const presenterRoleInput = document.getElementById('presenterRoleInput');
+    const useImageGenToggle = document.getElementById('useImageGenToggle');
+    const generateBtn = document.getElementById('generateBtn');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const headerDownloadBtn = document.getElementById('headerDownloadBtn');
+    const downloadMainBtn = document.getElementById('downloadMainBtn');
+    const regenImageBtn = document.getElementById('regenImageBtn');
+    const copyPromptBtn = document.getElementById('copyPromptBtn');
+    const uploadImageBtn = document.getElementById('uploadImageBtn');
+    const imageUploadInput = document.getElementById('imageUploadInput');
+
+    const apiKeyBtn = document.getElementById('apiKeyBtn');
+    const apiKeyStatusDot = document.getElementById('apiKeyStatusDot');
+    const apiKeyModal = document.getElementById('apiKeyModal');
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const apiKeySavedNote = document.getElementById('apiKeySavedNote');
+    const apiKeySaveBtn = document.getElementById('apiKeySaveBtn');
+    const apiKeyDeleteBtn = document.getElementById('apiKeyDeleteBtn');
+    const apiKeyCloseBtn = document.getElementById('apiKeyCloseBtn');
+
+    // Gemini APIキー（利用者ごとにブラウザ内 localStorage へ保存）
+    const GEMINI_API_KEY_STORAGE = 'medislide_gemini_api_key';
+    function getGeminiApiKey() {
+      try {
+        return (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+    function refreshApiKeyUi() {
+      const hasKey = !!getGeminiApiKey();
+      apiKeyStatusDot.className = 'w-2 h-2 rounded-full ' + (hasKey ? 'bg-emerald-500' : 'bg-rose-500');
+      apiKeyStatusDot.setAttribute('aria-label', hasKey ? 'APIキー設定済み' : 'APIキー未設定');
+      apiKeySavedNote.classList.toggle('hidden', !hasKey);
+      apiKeyDeleteBtn.classList.toggle('hidden', !hasKey);
+    }
+    function openApiKeyModal() {
+      apiKeyInput.value = '';
+      refreshApiKeyUi();
+      apiKeyModal.classList.remove('hidden');
+      apiKeyModal.classList.add('flex');
+      setTimeout(() => apiKeyInput.focus(), 50);
+    }
+    function closeApiKeyModal() {
+      apiKeyModal.classList.add('hidden');
+      apiKeyModal.classList.remove('flex');
+      apiKeyInput.value = '';
+    }
+    apiKeyBtn.addEventListener('click', openApiKeyModal);
+    apiKeyCloseBtn.addEventListener('click', closeApiKeyModal);
+    apiKeyModal.addEventListener('click', (e) => {
+      if (e.target === apiKeyModal) closeApiKeyModal();
+    });
+    apiKeySaveBtn.addEventListener('click', () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        showToast('APIキーを入力してください', 'error');
+        apiKeyInput.focus();
+        return;
+      }
+      try {
+        localStorage.setItem(GEMINI_API_KEY_STORAGE, key);
+      } catch (e) {
+        showToast('このブラウザではキーを保存できませんでした', 'error');
+        return;
+      }
+      refreshApiKeyUi();
+      closeApiKeyModal();
+      showToast('APIキーをこのブラウザに保存しました', 'success');
+    });
+    apiKeyDeleteBtn.addEventListener('click', () => {
+      try { localStorage.removeItem(GEMINI_API_KEY_STORAGE); } catch (e) {}
+      refreshApiKeyUi();
+      closeApiKeyModal();
+      showToast('保存済みのAPIキーを削除しました', 'info');
+    });
+    apiKeyInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') apiKeySaveBtn.click();
+    });
+    refreshApiKeyUi();
+
+    const emptyStateCard = document.getElementById('emptyStateCard');
+    const loadingCard = document.getElementById('loadingCard');
+    const loadingTitle = document.getElementById('loadingTitle');
+    const loadingSubtext = document.getElementById('loadingSubtext');
+    const workspaceContainer = document.getElementById('workspaceContainer');
+
+    const activeAudienceBadge = document.getElementById('activeAudienceBadge');
+    const slideCounterBadge = document.getElementById('slideCounterBadge');
+    const slidePreviewStage = document.getElementById('slidePreviewStage');
+    const thumbnailStrip = document.getElementById('thumbnailStrip');
+    const speakerNoteText = document.getElementById('speakerNoteText');
+    const sourcesList = document.getElementById('sourcesList');
+    const prevSlideBtn = document.getElementById('prevSlideBtn');
+    const nextSlideBtn = document.getElementById('nextSlideBtn');
+    const layoutOptBtns = document.querySelectorAll('.layout-opt-btn');
+
+    // トースト通知表示
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const colorMap = {
+        info: 'bg-slate-800 text-white border-slate-700',
+        success: 'bg-medical-700 text-white border-medical-600',
+        error: 'bg-rose-700 text-white border-rose-600'
+      };
+      const iconMap = {
+        info: 'fa-circle-info',
+        success: 'fa-circle-check',
+        error: 'fa-triangle-exclamation'
+      };
+      toast.className = `pointer-events-auto flex items-center space-x-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colorMap[type] || colorMap.info}`;
+      toast.innerHTML = `<i class="fa-solid ${iconMap[type] || iconMap.info}"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    // HTMLエスケープ
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 文字数カウント更新
+    topicInput.addEventListener('input', () => {
+      charCount.textContent = `${topicInput.value.length}文字`;
+    });
+
+    // 画像自動挿入トグル同期
+    useImageGenToggle.addEventListener('change', (e) => {
+      appState.autoGenerateImages = e.target.checked;
+    });
+
+    // ターゲット選択ボタン制御
+    document.querySelectorAll('.target-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-target');
+        appState.targetAudience = target;
+
+        document.querySelectorAll('.target-btn').forEach((b) => {
+          const isSelected = b.getAttribute('data-target') === target;
+          const iconBox = b.querySelector('div:first-child');
+          if (isSelected) {
+            b.className = 'target-btn text-left p-3 rounded-xl border-2 border-medical-600 bg-medical-50/70 transition flex items-start space-x-2.5';
+            iconBox.className = 'w-8 h-8 rounded-lg bg-medical-600 text-white flex items-center justify-center shrink-0 mt-0.5';
+          } else {
+            b.className = 'target-btn text-left p-3 rounded-xl border border-slate-200 hover:border-medical-300 bg-white transition flex items-start space-x-2.5';
+            iconBox.className = 'w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center shrink-0 mt-0.5';
+          }
+        });
+      });
+    });
+
+    // サンプル入力ボタン
+    sampleBtn.addEventListener('click', () => {
+      const profile = TARGET_PROFILES[appState.targetAudience] || TARGET_PROFILES.general;
+      topicInput.value = profile.sampleTopic;
+      charCount.textContent = `${topicInput.value.length}文字`;
+      if (!presenterRoleInput.value.trim()) {
+        presenterRoleInput.value = '地域医療連携室 / 医療チーム';
+      }
+      showToast(`${profile.label}向けのサンプルテーマを入力しました`, 'info');
+    });
+
+    // 指数バックオフ付き Fetch ヘルパー
+    async function fetchWithRetry(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.status === 429 || response.status >= 500) {
+            if (attempt < maxRetries) {
+              await new Promise((resolve) => setTimeout(resolve, delay));
+              delay *= 2;
+              continue;
+            }
+          }
+          return response;
+        } catch (err) {
+          if (attempt < maxRetries) {
+            await new Promise((resolve) => setTimeout(resolve, delay));
+            delay *= 2;
+            continue;
+          }
+          throw err;
+        }
+      }
+    }
+
+    // 文字列内の生改行・末尾カンマを安全に修復してJSONを抽出・パース
+    function extractAndParseJson(rawText) {
+      if (!rawText) throw new Error('モデルからの応答が空でした。');
+
+      let cleaned = rawText.trim();
+      const fenceMatch = cleaned.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+      if (fenceMatch && fenceMatch[1]) {
+        cleaned = fenceMatch[1].trim();
+      }
+
+      const firstBrace = cleaned.indexOf('{');
+      const lastBrace = cleaned.lastIndexOf('}');
+      if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        cleaned = cleaned.slice(firstBrace, lastBrace + 1);
+      }
+
+      // 文字列リテラル内の未エスケープ改行や制御文字を安全化
+      let sanitized = '';
+      let inString = false;
+      let isEscaped = false;
+      for (let i = 0; i < cleaned.length; i++) {
+        const ch = cleaned[i];
+        if (inString) {
+          if (isEscaped) {
+            sanitized += ch;
+            isEscaped = false;
+          } else if (ch === '\\') {
+            sanitized += ch;
+            isEscaped = true;
+          } else if (ch === '"') {
+            sanitized += ch;
+            inString = false;
+          } else if (ch === '\n') {
+            sanitized += '\\n';
+          } else if (ch === '\r') {
+            sanitized += '';
+          } else if (ch === '\t') {
+            sanitized += ' ';
+          } else {
+            sanitized += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inString = true;
+          }
+          sanitized += ch;
+        }
+      }
+
+      // 末尾の余分なカンマ（トレーリングカンマ）を除去
+      sanitized = sanitized.replace(/,\s*([}\]])/g, '$1');
+
+      return JSON.parse(sanitized);
+    }
+
+    // AI医療ピクトグラム生成関数 (gemini-3.1-flash-image)
+    async function generateMedicalIllustration(conceptPrompt, targetKey) {
+      const apiKey = getGeminiApiKey();
+      if (!apiKey) return null;
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+      const styleGuide = TARGET_PROFILES[targetKey]?.imageStyle || TARGET_PROFILES.general.imageStyle;
+      const fullPrompt = `One simple cute pictogram icon depicting: ${conceptPrompt}. Style: ${styleGuide}. Keep it minimal, charming, and easy to recognize at a glance. Strictly NO text, NO words, NO labels, NO numbers inside the image.`;
+
+      try {
+        const res = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              role: 'user',
+              parts: [{ text: fullPrompt }]
+            }],
+            generationConfig: {
+              responseModalities: ['IMAGE'],
+              imageConfig: { aspectRatio: '1:1' }
+            }
+          })
+        });
+
+        if (!res.ok) return null;
+        const data = await res.json();
+        const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData && p.inlineData.data);
+        if (!part) return null;
+
+        const mimeType = part.inlineData.mimeType || 'image/png';
+        return `data:${mimeType};base64,${part.inlineData.data}`;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // 手持ち画像・別生成画像を現在のスライドに取り込む共通関数
+    function applyUploadedImageToCurrentSlide(dataUrl) {
+      if (!appState.presentationData || !dataUrl) return;
+      const idx = appState.currentSlideIndex;
+      if (idx === 0) {
+        appState.presentationData.coverImageUrl = dataUrl;
+        appState.presentationData.coverImageLoading = false;
+        appState.presentationData.coverImageFailed = false;
+      } else {
+        const slide = appState.presentationData.slides[idx - 1];
+        if (slide) {
+          slide.imageUrl = dataUrl;
+          slide.imageLoading = false;
+          slide.imageFailed = false;
+        }
+      }
+      renderCurrentSlide();
+      renderThumbnails();
+      showToast('画像をスライドに取り込みました！そのままPPTXにも反映されます', 'success');
+    }
+
+    // 「画像を取り込む」ボタンクリック
+    uploadImageBtn.addEventListener('click', () => {
+      if (!appState.presentationData) return;
+      imageUploadInput.value = '';
+      imageUploadInput.click();
+    });
+
+    // ファイル選択時の読み込み
+    imageUploadInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('画像ファイル（PNG, JPEG, WebPなど）を選択してください', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        if (typeof ev.target?.result === 'string') {
+          applyUploadedImageToCurrentSlide(ev.target.result);
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // 別生成用イラストプロンプトのクリップボードコピー
+    copyPromptBtn.addEventListener('click', () => {
+      if (!appState.presentationData) return;
+      const idx = appState.currentSlideIndex;
+      const styleGuide = TARGET_PROFILES[appState.targetAudience]?.imageStyle || TARGET_PROFILES.general.imageStyle;
+      const concept = idx === 0
+        ? (appState.presentationData.coverImagePrompt || appState.presentationData.presentationTitle)
+        : (appState.presentationData.slides[idx - 1]?.imagePrompt || appState.presentationData.slides[idx - 1]?.title);
+      const fullPrompt = `Single simple cute pictogram icon representing: ${concept}. Style: ${styleGuide}. Keep it minimal and adorable with strictly no text or letters.`;
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = fullPrompt;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('かわいらしいピクトグラム風プロンプトをコピーしました！', 'info');
+    });
+
+    // 現在のスライドのピクトグラム再生成
+    regenImageBtn.addEventListener('click', async () => {
+      if (!appState.presentationData) return;
+      const idx = appState.currentSlideIndex;
+      regenImageBtn.disabled = true;
+      regenImageBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>生成中...</span>';
+
+      try {
+        if (idx === 0) {
+          appState.presentationData.coverImageLoading = true;
+          appState.presentationData.coverImageFailed = false;
+          renderCurrentSlide();
+          const prompt = appState.presentationData.coverImagePrompt || appState.presentationData.presentationTitle;
+          const imgUrl = await generateMedicalIllustration(prompt, appState.targetAudience);
+          appState.presentationData.coverImageUrl = imgUrl;
+          appState.presentationData.coverImageLoading = false;
+          appState.presentationData.coverImageFailed = !imgUrl;
+        } else {
+          const slide = appState.presentationData.slides[idx - 1];
+          if (slide) {
+            slide.imageLoading = true;
+            slide.imageFailed = false;
+            renderCurrentSlide();
+            const prompt = slide.imagePrompt || `${slide.title} ${slide.takeaway}`;
+            const imgUrl = await generateMedicalIllustration(prompt, appState.targetAudience);
+            slide.imageUrl = imgUrl;
+            slide.imageLoading = false;
+            slide.imageFailed = !imgUrl;
+          }
+        }
+        renderCurrentSlide();
+        renderThumbnails();
+        const currentHasImg = idx === 0 ? appState.presentationData.coverImageUrl : appState.presentationData.slides[idx - 1]?.imageUrl;
+        if (currentHasImg) {
+          showToast('かわいらしいピクトグラム風イラストを挿入しました', 'success');
+        } else {
+          showToast('画像生成が応答しませんでした。「画像を取り込む」から手動挿入も可能です', 'error');
+        }
+      } catch (e) {
+        showToast('イラストの生成中にエラーが発生しました', 'error');
+      } finally {
+        regenImageBtn.disabled = false;
+        regenImageBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>ピクトグラム生成</span>';
+      }
+    });
+
+    // スライド構成生成メイン処理
+    async function handleGeneratePresentation() {
+      const topic = topicInput.value.trim();
+      if (!topic) {
+        showToast('プレゼンテーションのキーワードや説明文を入力してください', 'error');
+        topicInput.focus();
+        return;
+      }
+
+      if (!getGeminiApiKey()) {
+        showToast('先にGemini APIキーを設定してください', 'error');
+        openApiKeyModal();
+        return;
+      }
+
+      if (appState.isGenerating) return;
+      appState.isGenerating = true;
+      generateBtn.disabled = true;
+      headerDownloadBtn.disabled = true;
+      downloadMainBtn.disabled = true;
+
+      emptyStateCard.classList.add('hidden');
+      workspaceContainer.classList.add('hidden');
+      loadingCard.classList.remove('hidden');
+
+      const totalSlides = parseInt(slideCountSelect.value, 10) || 5;
+      const bodySlideCount = Math.max(2, totalSlides - 1);
+      const profile = TARGET_PROFILES[appState.targetAudience] || TARGET_PROFILES.general;
+      const presenterInfo = presenterRoleInput.value.trim();
+
+      loadingTitle.textContent = 'Webから最新情報・根拠を調査中...';
+      loadingSubtext.textContent = `「${profile.label}」向けに、曖昧な憶測を避けた事実ベースの構成を作成しています。`;
+
+      const systemInstruction = `あなたは医療・ヘルスケア領域に精通したプレゼンテーション設計の専門家です。
+以下のルールを厳守し、Web検索（google_search）で最新の信頼できる医療・制度・統計情報を確認したうえで、一目で理解でき、大事な所だけざっくりと印象に残るスライド構成JSONを作成してください。
+
+【最重要ルール】
+1. 根拠と事実重視：曖昧な憶測や不確かな数値の捏造を避け、Web検索で裏付けのある情報・ガイドライン・制度・一般的医療知見に基づいて構成してください。
+2. 対象者別の最適化（${profile.label}）：
+   ${profile.instruction}
+3. 「一目で理解・ざっくり印象に残る」構成：
+   - 1スライド1メッセージ。長文や専門用語の羅列は避け、パッと見て要点が頭に入る短く力強い表現にしてください。
+   - 本編スライドはちょうど ${bodySlideCount} 枚作成してください。
+   - 各スライドの bullets は最大3項目、各項目は20〜35文字程度で簡潔にまとめてください。
+   - 各スライドに「一番伝えたい核心（takeaway）」を1文で添えてください。
+   - レイアウトは "bullets3"（要点3つ）、"twoColumn"（左右2カラムの対比・課題と対策など）、"highlight"（最重要メッセージ・キー数値の強調）のいずれかを内容に合わせて割り当ててください。
+4. 視覚的ピクトグラム指示（imagePrompt）：
+   - 各スライドのメッセージを直感的に伝えるための「シンプルでかわいらしいピクトグラム風イラスト」の描画指示（英語で18単語以内。1つの分かりやすいモチーフや丸みのあるかわいいアイコン・ピクトグラムを指定し、複雑な背景や文字・テキストは絶対に描かない指示にすること）を必ず含めてください。
+5. 出力フォーマット：
+   - 必ず以下のJSON構造のみを出力してください（前後に余分な解説文は不要です）。
+
+{
+  "presentationTitle": "印象的なメインタイトル",
+  "subtitle": "対象者や目的が伝わる短いサブタイトル",
+  "presenter": "${presenterInfo || profile.label}",
+  "coverImagePrompt": "simple cute medical pictogram heart and care hands, minimal rounded shapes, no text",
+  "slides": [
+    {
+      "layout": "bullets3",
+      "kicker": "短いセクションラベル（例：現状と課題 / 結論 / 実践のポイント）",
+      "title": "一目で伝わるスライド見出し（25文字以内）",
+      "takeaway": "このスライドで一番覚えてほしい核心メッセージ（35文字以内）",
+      "bullets": [
+        "簡潔な要点1（30文字以内）",
+        "簡潔な要点2（30文字以内）",
+        "簡潔な要点3（30文字以内）"
+      ],
+      "leftColumnTitle": "2カラム時の左見出し（例：これまでの課題）",
+      "leftColumnPoints": ["左要点1", "左要点2"],
+      "rightColumnTitle": "2カラム時の右見出し（例：これからの対策）",
+      "rightColumnPoints": ["右要点1", "右要点2"],
+      "highlightStat": "強調表示用の短い数値やキーワード（例：1日30分 / 3つの柱 / 早期発見）",
+      "imagePrompt": "simple cute pictogram icon of walking person and sunlight, rounded shapes, no text",
+      "speakerNote": "発表時にそのまま話せる自然な解説メモ（根拠や補足を含め80〜150文字程度）"
+    }
+  ]
+}`;
+
+      const userQuery = `テーマ・キーワード・説明文：
+${topic}
+
+発表対象者：${profile.label}
+本編スライド枚数：${bodySlideCount}枚
+
+この内容についてWeb検索で最新の根拠や関連情報を確認し、対象者に響く簡潔で印象的なプレゼンテーション構成JSONを作成してください。`;
+
+      const apiKey = getGeminiApiKey();
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      try {
+        const response = await fetchWithRetry(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: userQuery }] }],
+            tools: [{ google_search: {} }],
+            systemInstruction: { parts: [{ text: systemInstruction }] }
+          })
+        });
+
+        if (!response.ok) {
+          if ([400, 401, 403].includes(response.status)) {
+            throw new Error('APIキーが正しくないか、利用できない状態です。右上の「APIキー設定」からキーを確認してください');
+          }
+          throw new Error(`APIリクエストエラー (HTTP ${response.status})`);
+        }
+
+        const result = await response.json();
+        const candidate = result.candidates?.[0];
+        const rawText = candidate?.content?.parts?.map((p) => p.text || '').join('\n') || '';
+
+        const parsed = extractAndParseJson(rawText);
+        if (!parsed || !Array.isArray(parsed.slides) || parsed.slides.length === 0) {
+          throw new Error('スライド構成データの形式を認識できませんでした。');
+        }
+
+        // グラウンディング（Web検索）の参照ソース抽出
+        const extractedSources = [];
+        const attributions = candidate?.groundingMetadata?.groundingAttributions || [];
+        const seenUris = new Set();
+        for (const attr of attributions) {
+          const uri = attr.web?.uri;
+          const title = attr.web?.title || uri;
+          if (uri && !seenUris.has(uri)) {
+            seenUris.add(uri);
+            extractedSources.push({ uri, title });
+          }
+        }
+
+        const shouldGenImages = appState.autoGenerateImages;
+        parsed.coverImageUrl = null;
+        parsed.coverImageLoading = shouldGenImages;
+        parsed.coverImageFailed = false;
+
+        parsed.slides = parsed.slides.map((s) => ({
+          layout: ['bullets3', 'twoColumn', 'highlight'].includes(s.layout) ? s.layout : 'bullets3',
+          kicker: s.kicker || 'POINT',
+          title: s.title || 'スライドタイトル',
+          takeaway: s.takeaway || '',
+          bullets: Array.isArray(s.bullets) && s.bullets.length > 0 ? s.bullets.slice(0, 4) : ['要点を整理しています'],
+          leftColumnTitle: s.leftColumnTitle || '現状・課題',
+          leftColumnPoints: Array.isArray(s.leftColumnPoints) && s.leftColumnPoints.length > 0 ? s.leftColumnPoints.slice(0, 3) : ['従来の課題点'],
+          rightColumnTitle: s.rightColumnTitle || '改善・アプローチ',
+          rightColumnPoints: Array.isArray(s.rightColumnPoints) && s.rightColumnPoints.length > 0 ? s.rightColumnPoints.slice(0, 3) : ['具体的な対策'],
+          highlightStat: s.highlightStat || 'KEY POINT',
+          imagePrompt: s.imagePrompt || 'simple cute medical pictogram icon, minimal rounded shapes, no text',
+          speakerNote: s.speakerNote || '',
+          imageUrl: null,
+          imageLoading: shouldGenImages,
+          imageFailed: false
+        }));
+
+        appState.presentationData = parsed;
+        appState.sources = extractedSources;
+        appState.currentSlideIndex = 0;
+
+        loadingCard.classList.add('hidden');
+        workspaceContainer.classList.remove('hidden');
+        headerDownloadBtn.disabled = false;
+        downloadMainBtn.disabled = false;
+
+        renderWorkspace();
+        showToast('Web根拠をもとにスライド構成を作成しました！', 'success');
+
+        if (shouldGenImages) {
+          generateAllSlideImagesInBackground(parsed);
+        }
+      } catch (error) {
+        loadingCard.classList.add('hidden');
+        emptyStateCard.classList.remove('hidden');
+        showToast(`生成に失敗しました: ${error.message}`, 'error');
+      } finally {
+        appState.isGenerating = false;
+        generateBtn.disabled = false;
+      }
+    }
+
+    // 全スライドのピクトグラム風イラストをバックグラウンドで順次生成
+    async function generateAllSlideImagesInBackground(data) {
+      if (!data || appState.presentationData !== data) return;
+
+      const coverPrompt = data.coverImagePrompt || data.presentationTitle;
+      const coverUrl = await generateMedicalIllustration(coverPrompt, appState.targetAudience);
+      if (appState.presentationData !== data) return;
+      data.coverImageUrl = coverUrl;
+      data.coverImageLoading = false;
+      data.coverImageFailed = !coverUrl;
+      renderCurrentSlide();
+      renderThumbnails();
+
+      for (let i = 0; i < data.slides.length; i++) {
+        if (appState.presentationData !== data) return;
+        const slide = data.slides[i];
+        const prompt = slide.imagePrompt || `${slide.title} ${slide.takeaway}`;
+        const url = await generateMedicalIllustration(prompt, appState.targetAudience);
+        if (appState.presentationData !== data) return;
+        slide.imageUrl = url;
+        slide.imageLoading = false;
+        slide.imageFailed = !url;
+        renderCurrentSlide();
+        renderThumbnails();
+      }
+    }
+
+    // ワークスペース全体描画
+    function renderWorkspace() {
+      const data = appState.presentationData;
+      if (!data) return;
+
+      const profile = TARGET_PROFILES[appState.targetAudience] || TARGET_PROFILES.general;
+      activeAudienceBadge.textContent = profile.badgeText;
+
+      renderCurrentSlide();
+      renderThumbnails();
+      renderSources();
+    }
+
+    // 現在のスライド描画
+    function renderCurrentSlide() {
+      const data = appState.presentationData;
+      if (!data) return;
+
+      const total = 1 + data.slides.length;
+      const idx = appState.currentSlideIndex;
+      slideCounterBadge.textContent = `スライド ${idx + 1} / ${total}`;
+
+      prevSlideBtn.disabled = idx === 0;
+      nextSlideBtn.disabled = idx >= total - 1;
+
+      if (idx === 0) {
+        layoutOptBtns.forEach((b) => {
+          b.disabled = true;
+          b.className = 'layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border border-slate-200 text-slate-300 cursor-not-allowed';
+        });
+        renderCoverSlide(data);
+        speakerNoteText.textContent = `【表紙トーク例】本日は「${data.presentationTitle}」について、${profileLabelForNote()}お話しします。まずは結論と全体像を分かりやすくお伝えします。`;
+      } else {
+        const slide = data.slides[idx - 1];
+        layoutOptBtns.forEach((b) => {
+          b.disabled = false;
+          const isActive = b.getAttribute('data-layout') === slide.layout;
+          b.className = isActive
+            ? 'layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border border-medical-600 bg-medical-600 text-white transition'
+            : 'layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+        });
+        renderBodySlide(slide, idx);
+        speakerNoteText.textContent = slide.speakerNote || '';
+      }
+
+      bindInlineEditListeners();
+      bindSlideDropZone();
+    }
+
+    function profileLabelForNote() {
+      return TARGET_PROFILES[appState.targetAudience]?.label || '皆さまに';
+    }
+
+    // 表紙スライドHTML描画
+    function renderCoverSlide(data) {
+      const showImgBox = appState.autoGenerateImages || Boolean(data.coverImageUrl);
+      const rightVisualHtml = showImgBox
+        ? `<div class="w-36 sm:w-48 md:w-56 shrink-0 flex flex-col items-center justify-center">
+            <div class="drop-image-zone w-full aspect-square rounded-2xl bg-white/90 border border-medical-200/80 shadow-xs flex items-center justify-center overflow-hidden p-2 transition" title="画像をドラッグ＆ドロップで差し替え可能">
+              ${
+                data.coverImageUrl
+                  ? `<img src="${data.coverImageUrl}" alt="表紙ピクトグラム" class="w-full h-full object-contain rounded-xl" />`
+                  : data.coverImageFailed
+                    ? `<div class="flex flex-col items-center justify-center text-slate-400 text-[11px] space-y-1.5 text-center p-2">
+                        <i class="fa-solid fa-shapes text-lg text-slate-300"></i>
+                        <span>未挿入</span>
+                      </div>`
+                    : `<div class="flex flex-col items-center justify-center text-slate-400 text-xs space-y-2 text-center p-2">
+                        <i class="fa-solid fa-wand-magic-sparkles fa-spin text-xl text-medical-500"></i>
+                        <span class="font-medium text-slate-500">ピクトグラム作成中...</span>
+                      </div>`
+              }
+            </div>
+          </div>`
+        : '';
+
+      slidePreviewStage.innerHTML = `
+        <div class="w-full h-full bg-gradient-to-br from-medical-50 via-white to-trust-50 p-6 sm:p-10 flex flex-col justify-between relative">
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold bg-medical-600 text-white shadow-2xs">
+              ${escapeHtml(TARGET_PROFILES[appState.targetAudience]?.badgeText || 'プレゼンテーション')}
+            </span>
+            <span class="text-[11px] sm:text-xs font-semibold text-slate-400">COVER</span>
+          </div>
+
+          <div class="my-auto py-3 flex items-center justify-between gap-6">
+            <div class="space-y-3 sm:space-y-4 max-w-2xl flex-1">
+              <h2
+                data-field="presentationTitle"
+                contenteditable="true"
+                class="text-xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 leading-tight tracking-tight"
+              >${escapeHtml(data.presentationTitle)}</h2>
+              <p
+                data-field="subtitle"
+                contenteditable="true"
+                class="text-xs sm:text-base md:text-lg text-slate-600 font-medium leading-relaxed"
+              >${escapeHtml(data.subtitle)}</p>
+            </div>
+            ${rightVisualHtml}
+          </div>
+
+          <div class="flex items-center justify-between pt-3 border-t border-slate-200/80 text-xs sm:text-sm text-slate-500">
+            <span data-field="presenter" contenteditable="true" class="font-semibold text-medical-800">${escapeHtml(data.presenter || '')}</span>
+            <span class="text-[11px] text-slate-400">MediSlide AI</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // 本編スライドHTML描画
+    function renderBodySlide(slide, slideNum) {
+      const showImgBox = appState.autoGenerateImages || Boolean(slide.imageUrl);
+      const imageBoxHtml = showImgBox
+        ? `<div class="w-28 sm:w-36 md:w-44 shrink-0 flex flex-col items-center justify-center">
+            <div class="drop-image-zone w-full aspect-square rounded-2xl bg-slate-50 border border-slate-200/90 flex items-center justify-center overflow-hidden p-2 transition" title="画像をドラッグ＆ドロップで差し替え可能">
+              ${
+                slide.imageUrl
+                  ? `<img src="${slide.imageUrl}" alt="スライドピクトグラム" class="w-full h-full object-contain rounded-xl" />`
+                  : slide.imageFailed
+                    ? `<div class="flex flex-col items-center justify-center text-slate-400 text-[11px] space-y-1.5 text-center p-2">
+                        <i class="fa-solid fa-shapes text-lg text-slate-300"></i>
+                        <span>未挿入</span>
+                      </div>`
+                    : `<div class="flex flex-col items-center justify-center text-slate-400 text-xs space-y-2 text-center p-2">
+                        <i class="fa-solid fa-wand-magic-sparkles fa-spin text-xl text-medical-500"></i>
+                        <span class="font-medium text-slate-500">ピクトグラム作成中...</span>
+                      </div>`
+              }
+            </div>
+          </div>`
+        : '';
+
+      let bodyContentHtml = '';
+
+      if (slide.layout === 'twoColumn') {
+        const leftItems = (slide.leftColumnPoints || [])
+          .map((pt, i) => `<li data-field="leftColumnPoints" data-index="${i}" contenteditable="true" class="text-xs sm:text-sm text-slate-700 leading-snug flex items-start space-x-2"><span class="text-slate-400 font-bold">•</span><span>${escapeHtml(pt)}</span></li>`)
+          .join('');
+        const rightItems = (slide.rightColumnPoints || [])
+          .map((pt, i) => `<li data-field="rightColumnPoints" data-index="${i}" contenteditable="true" class="text-xs sm:text-sm text-slate-800 font-medium leading-snug flex items-start space-x-2"><span class="text-medical-600 font-bold">✓</span><span>${escapeHtml(pt)}</span></li>`)
+          .join('');
+
+        bodyContentHtml = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 flex-1 items-stretch">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/90 p-3 sm:p-4 flex flex-col">
+              <div data-field="leftColumnTitle" contenteditable="true" class="text-xs sm:text-sm font-bold text-slate-600 pb-1.5 mb-2 border-b border-slate-200">
+                ${escapeHtml(slide.leftColumnTitle)}
+              </div>
+              <ul class="space-y-1.5 flex-1">${leftItems}</ul>
+            </div>
+            <div class="rounded-xl bg-medical-50/70 border border-medical-200 p-3 sm:p-4 flex flex-col">
+              <div data-field="rightColumnTitle" contenteditable="true" class="text-xs sm:text-sm font-bold text-medical-800 pb-1.5 mb-2 border-b border-medical-200">
+                ${escapeHtml(slide.rightColumnTitle)}
+              </div>
+              <ul class="space-y-1.5 flex-1">${rightItems}</ul>
+            </div>
+          </div>
+        `;
+      } else if (slide.layout === 'highlight') {
+        const bulletsHtml = (slide.bullets || [])
+          .map((b, i) => `<li data-field="bullets" data-index="${i}" contenteditable="true" class="text-xs sm:text-sm text-slate-700 flex items-start space-x-2"><span class="w-4 h-4 rounded-full bg-medical-100 text-medical-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span><span>${escapeHtml(b)}</span></li>`)
+          .join('');
+
+        bodyContentHtml = `
+          <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 flex-1 items-stretch">
+            <div class="sm:w-2/5 rounded-xl bg-gradient-to-br from-medical-600 to-trust-700 text-white p-4 flex flex-col items-center justify-center text-center shadow-xs">
+              <span class="text-[10px] uppercase tracking-widest text-medical-100 font-semibold mb-1">KEY POINT</span>
+              <div data-field="highlightStat" contenteditable="true" class="text-lg sm:text-2xl font-extrabold leading-snug">
+                ${escapeHtml(slide.highlightStat)}
+              </div>
+            </div>
+            <div class="sm:w-3/5 rounded-xl bg-slate-50/80 border border-slate-200/80 p-3 sm:p-4 flex flex-col justify-center">
+              <ul class="space-y-2">${bulletsHtml}</ul>
+            </div>
+          </div>
+        `;
+      } else {
+        const bulletsHtml = (slide.bullets || [])
+          .map((b, i) => `<li data-field="bullets" data-index="${i}" contenteditable="true" class="text-xs sm:text-sm md:text-[15px] text-slate-800 font-medium flex items-start space-x-2.5 leading-snug"><span class="w-5 h-5 rounded-full bg-medical-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span><span>${escapeHtml(b)}</span></li>`)
+          .join('');
+
+        bodyContentHtml = `
+          <div class="flex-1 flex flex-col justify-center bg-slate-50/60 rounded-xl p-3 sm:p-4 border border-slate-200/70">
+            <ul class="space-y-2 sm:space-y-2.5">${bulletsHtml}</ul>
+          </div>
+        `;
+      }
+
+      slidePreviewStage.innerHTML = `
+        <div class="w-full h-full bg-white p-5 sm:p-7 flex flex-col justify-between">
+          <!-- 上部ヘッダー -->
+          <div class="border-b-2 border-medical-600 pb-2.5 mb-3">
+            <div class="flex items-center justify-between text-[11px] font-bold text-medical-700 mb-0.5">
+              <span data-field="kicker" contenteditable="true" class="uppercase tracking-wider">${escapeHtml(slide.kicker)}</span>
+              <span class="text-slate-400 font-semibold">0${slideNum}</span>
+            </div>
+            <h3 data-field="title" contenteditable="true" class="text-base sm:text-xl md:text-2xl font-extrabold text-slate-900 leading-tight">
+              ${escapeHtml(slide.title)}
+            </h3>
+          </div>
+
+          <!-- 中央メイン領域 -->
+          <div class="flex-1 flex items-stretch gap-3 sm:gap-4 min-h-0">
+            ${bodyContentHtml}
+            ${imageBoxHtml}
+          </div>
+
+          <!-- 下部キーメッセージ（ざっくり印象に残る一言） -->
+          ${
+            slide.takeaway
+              ? `<div class="mt-3 pt-2 border-t border-slate-100 flex items-center space-x-2 text-xs sm:text-sm font-bold text-trust-800">
+                  <i class="fa-solid fa-lightbulb text-amber-500 shrink-0"></i>
+                  <span data-field="takeaway" contenteditable="true" class="truncate">${escapeHtml(slide.takeaway)}</span>
+                </div>`
+              : ''
+          }
+        </div>
+      `;
+    }
+
+    // スライド画像枠へのドラッグ＆ドロップ差し替えバインド
+    function bindSlideDropZone() {
+      const dropZones = slidePreviewStage.querySelectorAll('.drop-image-zone');
+      dropZones.forEach((zone) => {
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('ring-2', 'ring-medical-500', 'bg-medical-50/70');
+        });
+        zone.addEventListener('dragleave', () => {
+          zone.classList.remove('ring-2', 'ring-medical-500', 'bg-medical-50/70');
+        });
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('ring-2', 'ring-medical-500', 'bg-medical-50/70');
+          const file = e.dataTransfer?.files?.[0];
+          if (!file || !file.type.startsWith('image/')) {
+            showToast('画像ファイルをドロップしてください', 'error');
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            if (typeof ev.target?.result === 'string') {
+              applyUploadedImageToCurrentSlide(ev.target.result);
+            }
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+    }
+
+    // インライン編集内容のステート反映
+    function bindInlineEditListeners() {
+      const data = appState.presentationData;
+      if (!data) return;
+
+      slidePreviewStage.querySelectorAll('[contenteditable="true"]').forEach((el) => {
+        el.addEventListener('blur', () => {
+          const field = el.getAttribute('data-field');
+          const indexAttr = el.getAttribute('data-index');
+          const val = el.textContent.trim();
+
+          if (appState.currentSlideIndex === 0) {
+            if (field && field in data) {
+              data[field] = val;
+            }
+          } else {
+            const slide = data.slides[appState.currentSlideIndex - 1];
+            if (!slide || !field) return;
+            if (indexAttr !== null && Array.isArray(slide[field])) {
+              const idx = parseInt(indexAttr, 10);
+              slide[field][idx] = val;
+            } else if (field in slide) {
+              slide[field] = val;
+            }
+          }
+          renderThumbnails();
+        });
+      });
+
+      speakerNoteText.onblur = () => {
+        if (appState.currentSlideIndex > 0) {
+          const slide = data.slides[appState.currentSlideIndex - 1];
+          if (slide) slide.speakerNote = speakerNoteText.textContent.trim();
+        }
+      };
+    }
+
+    // サムネイル一覧描画
+    function renderThumbnails() {
+      const data = appState.presentationData;
+      if (!data) return;
+
+      thumbnailStrip.innerHTML = '';
+
+      const coverThumb = document.createElement('button');
+      coverThumb.type = 'button';
+      const isCoverActive = appState.currentSlideIndex === 0;
+      coverThumb.className = `shrink-0 w-36 aspect-video rounded-xl border-2 p-2.5 text-left flex flex-col justify-between transition ${
+        isCoverActive ? 'border-medical-600 bg-medical-50/60' : 'border-slate-200 bg-white hover:border-slate-300'
+      }`;
+      coverThumb.innerHTML = `
+        <span class="text-[10px] font-bold text-medical-700">表紙</span>
+        <span class="text-[11px] font-extrabold text-slate-800 line-clamp-2 leading-tight">${escapeHtml(data.presentationTitle)}</span>
+      `;
+      coverThumb.onclick = () => {
+        appState.currentSlideIndex = 0;
+        renderCurrentSlide();
+        renderThumbnails();
+      };
+      thumbnailStrip.appendChild(coverThumb);
+
+      data.slides.forEach((s, i) => {
+        const slideIdx = i + 1;
+        const isActive = appState.currentSlideIndex === slideIdx;
+        const thumb = document.createElement('button');
+        thumb.type = 'button';
+        thumb.className = `shrink-0 w-36 aspect-video rounded-xl border-2 p-2.5 text-left flex flex-col justify-between transition ${
+          isActive ? 'border-medical-600 bg-medical-50/60' : 'border-slate-200 bg-white hover:border-slate-300'
+        }`;
+        thumb.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] font-bold text-slate-400">
+            <span>#${slideIdx + 1}</span>
+            ${s.imageUrl ? '<i class="fa-solid fa-shapes text-medical-600"></i>' : ''}
+          </div>
+          <span class="text-[11px] font-bold text-slate-800 line-clamp-2 leading-tight">${escapeHtml(s.title)}</span>
+        `;
+        thumb.onclick = () => {
+          appState.currentSlideIndex = slideIdx;
+          renderCurrentSlide();
+          renderThumbnails();
+        };
+        thumbnailStrip.appendChild(thumb);
+      });
+    }
+
+    // 参照Webソース描画
+    function renderSources() {
+      if (!appState.sources || appState.sources.length === 0) {
+        sourcesList.innerHTML = '<p class="text-slate-400 text-xs">Web検索グラウンディングによる参照リンクは対象検索時に表示されます。</p>';
+        return;
+      }
+      sourcesList.innerHTML = appState.sources
+        .map(
+          (src) => `
+          <a href="${escapeHtml(src.uri)}" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg bg-slate-50 hover:bg-medical-50 border border-slate-200/70 transition truncate text-trust-700 hover:underline">
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] mr-1.5"></i>${escapeHtml(src.title)}
+          </a>
+        `
+        )
+        .join('');
+    }
+
+    // 前後ページ送り＆レイアウト変更イベント
+    prevSlideBtn.addEventListener('click', () => {
+      if (appState.currentSlideIndex > 0) {
+        appState.currentSlideIndex--;
+        renderCurrentSlide();
+        renderThumbnails();
+      }
+    });
+
+    nextSlideBtn.addEventListener('click', () => {
+      if (!appState.presentationData) return;
+      const maxIdx = appState.presentationData.slides.length;
+      if (appState.currentSlideIndex < maxIdx) {
+        appState.currentSlideIndex++;
+        renderCurrentSlide();
+        renderThumbnails();
+      }
+    });
+
+    layoutOptBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!appState.presentationData || appState.currentSlideIndex === 0) return;
+        const slide = appState.presentationData.slides[appState.currentSlideIndex - 1];
+        if (!slide) return;
+        slide.layout = btn.getAttribute('data-layout');
+        renderCurrentSlide();
+      });
+    });
+
+    // PowerPoint (.pptx) 生成・ダウンロード関数
+    async function exportToPptx() {
+      const data = appState.presentationData;
+      if (!data || typeof PptxGenJS === 'undefined') {
+        showToast('PPTX出力ライブラリを準備中です。少し待ってから再度お試しください。', 'error');
+        return;
+      }
+
+      try {
+        const pptx = new PptxGenJS();
+        pptx.layout = 'LAYOUT_16x9';
+        pptx.author = 'MediSlide AI';
+        pptx.title = data.presentationTitle;
+
+        const TEAL = '0D9488';
+        const DARK_TEAL = '115E59';
+        const NAVY = '0F172A';
+        const SLATE = '475569';
+        const BG_LIGHT = 'F0FDFA';
+        const CARD_BG = 'F8FAFC';
+
+        // 1. 表紙スライド
+        const coverSlide = pptx.addSlide();
+        coverSlide.background = { color: BG_LIGHT };
+
+        coverSlide.addText(TARGET_PROFILES[appState.targetAudience]?.badgeText || 'PRESENTATION', {
+          x: 0.8,
+          y: 0.7,
+          w: 4.5,
+          h: 0.4,
+          fontSize: 12,
+          bold: true,
+          color: TEAL
+        });
+
+        const coverTitleWidth = data.coverImageUrl ? 8.2 : 11.6;
+        coverSlide.addText(data.presentationTitle || 'プレゼンテーション', {
+          x: 0.8,
+          y: 1.5,
+          w: coverTitleWidth,
+          h: 1.8,
+          fontSize: 34,
+          bold: true,
+          color: NAVY,
+          valign: 'middle'
+        });
+
+        if (data.subtitle) {
+          coverSlide.addText(data.subtitle, {
+            x: 0.8,
+            y: 3.4,
+            w: coverTitleWidth,
+            h: 1.1,
+            fontSize: 16,
+            color: SLATE,
+            valign: 'top'
+          });
+        }
+
+        if (data.coverImageUrl) {
+          coverSlide.addImage({
+            data: data.coverImageUrl,
+            x: 9.4,
+            y: 1.65,
+            w: 3.0,
+            h: 3.0
+          });
+        }
+
+        if (data.presenter) {
+          coverSlide.addText(data.presenter, {
+            x: 0.8,
+            y: 4.95,
+            w: 11.5,
+            h: 0.4,
+            fontSize: 13,
+            bold: true,
+            color: DARK_TEAL
+          });
+        }
+
+        // 2. 本編スライド
+        data.slides.forEach((slide, idx) => {
+          const s = pptx.addSlide();
+          s.background = { color: 'FFFFFF' };
+
+          s.addText(`${slide.kicker || 'POINT'}  |  ${idx + 1} / ${data.slides.length}`, {
+            x: 0.7,
+            y: 0.35,
+            w: 11.9,
+            h: 0.3,
+            fontSize: 10,
+            bold: true,
+            color: TEAL
+          });
+
+          s.addText(slide.title || '', {
+            x: 0.7,
+            y: 0.68,
+            w: 11.9,
+            h: 0.65,
+            fontSize: 24,
+            bold: true,
+            color: NAVY
+          });
+
+          s.addShape(pptx.ShapeType.line, {
+            x: 0.7,
+            y: 1.38,
+            w: 11.9,
+            h: 0,
+            line: { color: TEAL, width: 2 }
+          });
+
+          const hasImg = Boolean(slide.imageUrl);
+          const contentW = hasImg ? 8.5 : 11.9;
+
+          if (slide.layout === 'twoColumn') {
+            const colW = (contentW - 0.3) / 2;
+            s.addShape(pptx.ShapeType.roundRect, {
+              x: 0.7,
+              y: 1.6,
+              w: colW,
+              h: 3.15,
+              fill: { color: CARD_BG },
+              line: { color: 'E2E8F0', width: 1 }
+            });
+            s.addText(slide.leftColumnTitle || '現状・課題', {
+              x: 0.9,
+              y: 1.75,
+              w: colW - 0.4,
+              h: 0.4,
+              fontSize: 15,
+              bold: true,
+              color: SLATE
+            });
+            s.addText(
+              (slide.leftColumnPoints || []).map((p) => ({ text: `• ${p}\n`, options: { breakLine: true } })),
+              {
+                x: 0.9,
+                y: 2.2,
+                w: colW - 0.4,
+                h: 2.4,
+                fontSize: 14,
+                color: NAVY
+              }
+            );
+
+            const rightX = 0.7 + colW + 0.3;
+            s.addShape(pptx.ShapeType.roundRect, {
+              x: rightX,
+              y: 1.6,
+              w: colW,
+              h: 3.15,
+              fill: { color: BG_LIGHT },
+              line: { color: '99F6E4', width: 1 }
+            });
+            s.addText(slide.rightColumnTitle || '改善・対策', {
+              x: rightX + 0.2,
+              y: 1.75,
+              w: colW - 0.4,
+              h: 0.4,
+              fontSize: 15,
+              bold: true,
+              color: DARK_TEAL
+            });
+            s.addText(
+              (slide.rightColumnPoints || []).map((p) => ({ text: `✓ ${p}\n`, options: { breakLine: true } })),
+              {
+                x: rightX + 0.2,
+                y: 2.2,
+                w: colW - 0.4,
+                h: 2.4,
+                fontSize: 14,
+                bold: true,
+                color: NAVY
+              }
+            );
+          } else if (slide.layout === 'highlight') {
+            const statW = 3.1;
+            s.addShape(pptx.ShapeType.roundRect, {
+              x: 0.7,
+              y: 1.65,
+              w: statW,
+              h: 3.0,
+              fill: { color: TEAL }
+            });
+            s.addText(slide.highlightStat || 'KEY POINT', {
+              x: 0.85,
+              y: 1.8,
+              w: statW - 0.3,
+              h: 2.7,
+              fontSize: 22,
+              bold: true,
+              color: 'FFFFFF',
+              align: 'center',
+              valign: 'middle'
+            });
+
+            const listX = 0.7 + statW + 0.3;
+            const listW = contentW - statW - 0.3;
+            s.addText(
+              (slide.bullets || []).map((b, i) => ({
+                text: `${i + 1}. ${b}\n\n`,
+                options: { breakLine: true }
+              })),
+              {
+                x: listX,
+                y: 1.75,
+                w: listW,
+                h: 2.9,
+                fontSize: 16,
+                color: NAVY,
+                valign: 'middle'
+              }
+            );
+          } else {
+            s.addText(
+              (slide.bullets || []).map((b, i) => ({
+                text: `${i + 1}. ${b}\n\n`,
+                options: { breakLine: true }
+              })),
+              {
+                x: 0.8,
+                y: 1.65,
+                w: contentW - 0.2,
+                h: 3.1,
+                fontSize: 17,
+                color: NAVY,
+                valign: 'middle'
+              }
+            );
+          }
+
+          if (hasImg) {
+            s.addImage({
+              data: slide.imageUrl,
+              x: 9.55,
+              y: 1.85,
+              w: 2.9,
+              h: 2.9
+            });
+          }
+
+          if (slide.takeaway) {
+            s.addText(`★ ${slide.takeaway}`, {
+              x: 0.7,
+              y: 4.95,
+              w: 11.9,
+              h: 0.4,
+              fontSize: 14,
+              bold: true,
+              color: DARK_TEAL
+            });
+          }
+
+          if (slide.speakerNote) {
+            s.addNotes(slide.speakerNote);
+          }
+        });
+
+        // 3. 参照Webソース一覧スライド（存在する場合）
+        if (appState.sources && appState.sources.length > 0) {
+          const refSlide = pptx.addSlide();
+          refSlide.background = { color: 'FFFFFF' };
+          refSlide.addText('Web検索で確認した参照情報源', {
+            x: 0.7,
+            y: 0.5,
+            w: 11.9,
+            h: 0.6,
+            fontSize: 22,
+            bold: true,
+            color: NAVY
+          });
+          const refText = appState.sources
+            .slice(0, 8)
+            .map((src, i) => `${i + 1}. ${src.title} (${src.uri})`)
+            .join('\n');
+          refSlide.addText(refText, {
+            x: 0.7,
+            y: 1.3,
+            w: 11.9,
+            h: 3.8,
+            fontSize: 12,
+            color: SLATE
+          });
+        }
+
+        const safeTitle = (data.presentationTitle || 'presentation')
+          .replace(/[\\/:*?"<>|]/g, '_')
+          .slice(0, 40);
+        await pptx.writeFile({ fileName: `${safeTitle}.pptx` });
+        showToast('PowerPoint（.pptx）ファイルをダウンロードしました！', 'success');
+      } catch (err) {
+        showToast(`PPTX出力中にエラーが発生しました: ${err.message}`, 'error');
+      }
+    }
+
+    generateBtn.addEventListener('click', handleGeneratePresentation);
+    headerDownloadBtn.addEventListener('click', exportToPptx);
+    downloadMainBtn.addEventListener('click', exportToPptx);
+  </script>
+</body>
+</html>
