@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MediSlide AI - 医療従事者向けプレゼン資料（PPTX）自動生成</title>
-  <meta name="description" content="発表テーマと対象者を入れるだけで、Web検索で根拠を確認しながら医療・ヘルスケア向けスライド構成を自動生成し、PowerPoint（.pptx）でダウンロードできるWebアプリです。" />
+  <meta name="description" content="発表テーマと対象者を入れるだけで、医療・ヘルスケア向けスライド構成を自動生成し、PowerPoint（.pptx）でダウンロードできるWebアプリです。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="MediSlide AI - 医療従事者向けPPTX自動生成" />
   <meta property="og:description" content="テーマと対象者を入れるだけ。根拠を確認しながらスライド構成を作り、PPTXで保存できます。利用には各自のGemini APIキー（無料取得可）が必要です。" />
@@ -111,7 +111,7 @@
             </span>
           </div>
           <p class="text-xs text-slate-500 truncate hidden md:block">
-            キーワード・Web根拠・対象者別トーンから「一目で伝わる」PowerPoint資料を自動作成
+            キーワード・対象者別トーンから「一目で伝わる」PowerPoint資料を自動作成
           </p>
         </div>
       </div>
@@ -215,7 +215,7 @@
           <span class="w-6 h-6 rounded-full bg-medical-600 text-white text-xs font-bold flex items-center justify-center">1</span>
           <h2 class="text-base font-bold text-slate-900">発表のテーマと対象者を設定</h2>
         </div>
-        <span class="text-[11px] text-slate-400 font-medium">Web検索グラウンディング対応</span>
+        <span class="text-[11px] text-slate-400 font-medium">ガイドライン・根拠を意識した構成</span>
       </div>
 
       <!-- 1. 発表する相手（ターゲット）選択 -->
@@ -352,7 +352,7 @@
         class="w-full bg-gradient-to-r from-medical-600 to-trust-700 hover:from-medical-700 hover:to-trust-800 text-white font-bold py-3.5 px-5 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2.5 text-sm sm:text-base"
       >
         <i class="fa-solid fa-magnifying-glass-chart"></i>
-        <span>根拠を調査してスライドを生成</span>
+        <span>スライド構成を生成</span>
       </button>
 
       <!-- 根拠・設計ポリシー案内 -->
@@ -381,7 +381,7 @@
           ここに「一目で伝わる」スライドプレビューが表示されます
         </h3>
         <p class="text-sm text-slate-500 max-w-md mb-6 leading-relaxed">
-          左側にキーワードやメモを入力し、発表する相手を選んで<strong>「根拠を調査してスライドを生成」</strong>を押してください。Web検索で裏付けを取った構成案を作成し、そのままPowerPoint（.pptx）として保存できます。
+          左側にキーワードやメモを入力し、発表する相手を選んで<strong>「スライド構成を生成」</strong>を押してください。構成案を作成し、そのままPowerPoint（.pptx）として保存できます。
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-xl text-left">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
@@ -406,7 +406,7 @@
           <i class="fa-solid fa-magnifying-glass text-medical-700 text-lg absolute inset-0 flex items-center justify-center"></i>
         </div>
         <h3 id="loadingTitle" class="text-base sm:text-lg font-bold text-slate-800 mb-1.5">
-          Webから最新情報・根拠を調査中...
+          スライド構成を作成中...
         </h3>
         <p id="loadingSubtext" class="text-xs sm:text-sm text-slate-500 max-w-md">
           発表対象者に合わせた表現と、一目で理解できるスライド構成を組み立てています。
@@ -769,7 +769,7 @@
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         try {
           const response = await fetch(url, options);
-          if (response.status === 429 || response.status >= 500) {
+          if (response.status >= 500) {
             if (attempt < maxRetries) {
               await new Promise((resolve) => setTimeout(resolve, delay));
               delay *= 2;
@@ -1027,14 +1027,14 @@
       const profile = TARGET_PROFILES[appState.targetAudience] || TARGET_PROFILES.general;
       const presenterInfo = presenterRoleInput.value.trim();
 
-      loadingTitle.textContent = 'Webから最新情報・根拠を調査中...';
+      loadingTitle.textContent = 'スライド構成を作成中...';
       loadingSubtext.textContent = `「${profile.label}」向けに、曖昧な憶測を避けた事実ベースの構成を作成しています。`;
 
       const systemInstruction = `あなたは医療・ヘルスケア領域に精通したプレゼンテーション設計の専門家です。
-以下のルールを厳守し、Web検索（google_search）で最新の信頼できる医療・制度・統計情報を確認したうえで、一目で理解でき、大事な所だけざっくりと印象に残るスライド構成JSONを作成してください。
+以下のルールを厳守し、信頼できる医療・制度・統計情報の知見に基づき、一目で理解でき、大事な所だけざっくりと印象に残るスライド構成JSONを作成してください。
 
 【最重要ルール】
-1. 根拠と事実重視：曖昧な憶測や不確かな数値の捏造を避け、Web検索で裏付けのある情報・ガイドライン・制度・一般的医療知見に基づいて構成してください。
+1. 根拠と事実重視：曖昧な憶測や不確かな数値の捏造を避け、ガイドライン・制度・一般的医療知見に基づいて構成し、不確かな最新数値は断定せず、確認が必要な旨をspeakerNoteに含めてください。
 2. 対象者別の最適化（${profile.label}）：
    ${profile.instruction}
 3. 「一目で理解・ざっくり印象に残る」構成：
@@ -1081,33 +1081,49 @@ ${topic}
 発表対象者：${profile.label}
 本編スライド枚数：${bodySlideCount}枚
 
-この内容についてWeb検索で最新の根拠や関連情報を確認し、対象者に響く簡潔で印象的なプレゼンテーション構成JSONを作成してください。`;
+この内容について、対象者に響く簡潔で印象的なプレゼンテーション構成JSONを作成してください。`;
 
       const apiKey = getGeminiApiKey();
-      const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
+      // 無料枠でも使えるモデルを順に試す（上限に達したら次のモデルへ）
+      const modelCandidates = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 
       try {
-        const response = await fetchWithRetry(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: userQuery }] }],
-            tools: [{ google_search: {} }],
-            systemInstruction: { parts: [{ text: systemInstruction }] }
-          })
-        });
+        let result = null;
+        let lastError = null;
+        for (const model of modelCandidates) {
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+          const response = await fetchWithRetry(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: userQuery }] }],
+              systemInstruction: { parts: [{ text: systemInstruction }] }
+            })
+          });
 
-        if (!response.ok) {
-          if (response.status === 429) {
-            throw new Error('APIの利用上限に達しました。少し時間をおいてから再度お試しください');
+          if (response.ok) {
+            result = await response.json();
+            break;
           }
-          if ([400, 401, 403].includes(response.status)) {
+
+          let detail = '';
+          try {
+            const errBody = await response.json();
+            detail = errBody?.error?.message || '';
+          } catch (e) {}
+
+          if ([400, 401, 403].includes(response.status) && /api key/i.test(detail)) {
             throw new Error('APIキーが正しくないか、利用できない状態です。右上の「APIキー設定」からキーを確認してください');
           }
-          throw new Error(`APIリクエストエラー (HTTP ${response.status})`);
+          lastError = new Error(
+            response.status === 429
+              ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください'
+              : `APIリクエストエラー (HTTP ${response.status})${detail ? ': ' + detail.slice(0, 160) : ''}`
+          );
+          // 上限・モデル不可・一時障害のときだけ次のモデルを試す
+          if (![429, 404, 500, 503].includes(response.status)) throw lastError;
         }
-
-        const result = await response.json();
+        if (!result) throw lastError || new Error('APIから応答がありませんでした');
         const candidate = result.candidates?.[0];
         const rawText = candidate?.content?.parts?.map((p) => p.text || '').join('\n') || '';
 
@@ -1162,7 +1178,7 @@ ${topic}
         downloadMainBtn.disabled = false;
 
         renderWorkspace();
-        showToast('Web根拠をもとにスライド構成を作成しました！', 'success');
+        showToast('スライド構成を作成しました！内容は発表前に原典でご確認ください', 'success');
 
         if (shouldGenImages) {
           generateAllSlideImagesInBackground(parsed);
@@ -1542,7 +1558,7 @@ ${topic}
     // 参照Webソース描画
     function renderSources() {
       if (!appState.sources || appState.sources.length === 0) {
-        sourcesList.innerHTML = '<p class="text-slate-400 text-xs">Web検索グラウンディングによる参照リンクは対象検索時に表示されます。</p>';
+        sourcesList.innerHTML = '<p class="text-slate-400 text-xs">参照リンクがある場合はここに表示されます。発表前に原典・ガイドラインで内容をご確認ください。</p>';
         return;
       }
       sourcesList.innerHTML = appState.sources
