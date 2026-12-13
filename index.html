@@ -1247,7 +1247,7 @@ ${instruction}
           const res = await callGeminiText(apiKey, {
             contents: [{ role: 'user', parts: [{ text: prompt }] }]
           });
-          if (!res.ok) throw new Error(res.status === 429 ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください' : `APIエラー (HTTP ${res.status})${res.errorDetail ? ': ' + res.errorDetail.slice(0, 120) : ''}`);
+          if (!res.ok || res.errorDetail) throw new Error(res.status === 429 ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください' : `APIエラー (HTTP ${res.status})${res.errorDetail ? ': ' + res.errorDetail.slice(0, 120) : ''}`);
           const result = await res.json();
           const rawText = result.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n') || '';
           const updatedCover = extractAndParseJson(rawText);
@@ -1294,7 +1294,7 @@ ${instruction}
           const res = await callGeminiText(apiKey, {
             contents: [{ role: 'user', parts: [{ text: prompt }] }]
           });
-          if (!res.ok) throw new Error(res.status === 429 ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください' : `APIエラー (HTTP ${res.status})${res.errorDetail ? ': ' + res.errorDetail.slice(0, 120) : ''}`);
+          if (!res.ok || res.errorDetail) throw new Error(res.status === 429 ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください' : `APIエラー (HTTP ${res.status})${res.errorDetail ? ': ' + res.errorDetail.slice(0, 120) : ''}`);
           const result = await res.json();
           const rawText = result.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n') || '';
           const updatedSlide = extractAndParseJson(rawText);
@@ -1393,6 +1393,9 @@ ${instruction}
       let detail = '';
       for (const attempt of attempts) {
         const reqBody = { ...body };
+        if (!reqBody.generationConfig) {
+          reqBody.generationConfig = { maxOutputTokens: 32768, temperature: 0.7 };
+        }
         if (attempt.grounding) reqBody.tools = [{ google_search: {} }];
         response = await fetchWithRetry(
           `https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`,
@@ -1403,8 +1406,28 @@ ${instruction}
           }
         );
         if (response.ok) {
-          response.usedGrounding = attempt.grounding;
-          return response;
+          // 本文が空の応答（思考のみ・上限到達など）は次のモデルで再試行する
+          try {
+            const data = await response.clone().json();
+            const candidate = data.candidates?.[0];
+            const text = candidate?.content?.parts
+              ?.filter((part) => !part.thought)
+              .map((part) => part.text || '')
+              .join('')
+              .trim();
+            if (text) {
+              response.usedGrounding = attempt.grounding;
+              return response;
+            }
+            detail = candidate?.finishReason
+              ? `応答が空でした（${candidate.finishReason}）`
+              : (data.promptFeedback?.blockReason
+                  ? `応答がブロックされました（${data.promptFeedback.blockReason}）`
+                  : '応答が空でした');
+          } catch (e) {
+            detail = '応答を読み取れませんでした';
+          }
+          continue;
         }
         try {
           const errBody = await response.clone().json();
@@ -1774,7 +1797,7 @@ ${instruction}
           systemInstruction: { parts: [{ text: systemInstruction }] }
         }, wantSearch);
         const usedSearchGrounding = Boolean(response && response.usedGrounding);
-        if (!response || !response.ok) {
+        if (!response || !response.ok || response.errorDetail) {
           const status = response ? response.status : 0;
           const detail = response ? (response.errorDetail || '') : '';
           if (/api key/i.test(detail) && [400, 401, 403].includes(status)) {
