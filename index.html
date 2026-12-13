@@ -95,6 +95,20 @@
       border-radius: 6px;
       background-color: rgba(240, 253, 250, 0.7);
     }
+    /* スライドアニメーションプレビュー用トランジション */
+    @keyframes slideFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .slide-animate-enter {
+      animation: slideFadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
@@ -457,6 +471,23 @@
             <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-trust-600"></div>
           </label>
         </div>
+
+        <!-- PPTスライドアニメーション自動組み込み ON/OFF（デフォルトON） -->
+        <div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-200/80 flex items-center justify-between">
+          <div class="pr-3">
+            <div class="text-xs font-bold text-amber-950 flex items-center space-x-1.5">
+              <i class="fa-solid fa-film text-amber-600"></i>
+              <span>スライドアニメーション自動組み込み（PPT全体）</span>
+            </div>
+            <p class="text-[11px] text-amber-900 mt-1 leading-tight">
+              全スライドに視認性の高い画面切り替えアニメーション（フェード・ワイプ等）を自動設定します
+            </p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="useSlideAnimationToggle" class="sr-only peer" checked />
+            <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-600"></div>
+          </label>
+        </div>
       </div>
 
       <!-- 生成実行ボタン -->
@@ -606,11 +637,51 @@
               </button>
             </div>
 
-            <div id="layoutSwitcher" class="flex items-center space-x-1.5">
-              <span class="text-[11px] text-slate-400 mr-1 hidden sm:inline">レイアウト:</span>
-              <button type="button" data-layout="bullets3" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">要点3つ</button>
-              <button type="button" data-layout="twoColumn" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">2カラム対比</button>
-              <button type="button" data-layout="highlight" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">強調メッセージ</button>
+            <!-- 全体の文字サイズ調整＆レイアウト切り替え -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center space-x-1 bg-slate-100 p-1 rounded-lg border border-slate-200" title="スライド全体の文字サイズを調整（PPTXにも反映）">
+                <span class="text-[10px] font-bold text-slate-500 px-1.5"><i class="fa-solid fa-text-height mr-1"></i>文字サイズ:</span>
+                <button type="button" data-fontscale="small" class="font-scale-btn px-2 py-0.5 rounded text-[11px] font-bold transition text-slate-600 hover:bg-white">小</button>
+                <button type="button" data-fontscale="normal" class="font-scale-btn px-2 py-0.5 rounded text-[11px] font-bold transition bg-white text-medical-700 shadow-2xs">標準</button>
+                <button type="button" data-fontscale="large" class="font-scale-btn px-2 py-0.5 rounded text-[11px] font-bold transition text-slate-600 hover:bg-white">大</button>
+              </div>
+
+              <div id="layoutSwitcher" class="flex items-center space-x-1">
+                <button type="button" data-layout="bullets3" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">要点3つ</button>
+                <button type="button" data-layout="twoColumn" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">2カラム対比</button>
+                <button type="button" data-layout="highlight" class="layout-opt-btn px-2.5 py-1 rounded-md text-[11px] font-bold border transition">強調メッセージ</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- スライドごとのAI修正依頼パネル -->
+          <div class="mt-3 pt-3 border-t border-slate-100 bg-slate-50/90 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between flex-wrap gap-1">
+              <span class="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
+                <i class="fa-solid fa-pen-to-square text-medical-600"></i>
+                <span>表示中のスライドをAIに修正依頼</span>
+              </span>
+              <div class="flex items-center space-x-1 flex-wrap">
+                <button type="button" data-quick-revise="番号表記を「① ② ③」の丸数字に変更して" class="quick-revise-chip text-[10px] bg-white hover:bg-medical-50 text-slate-600 hover:text-medical-700 border border-slate-200 px-2 py-0.5 rounded-full transition">①②③に変更</button>
+                <button type="button" data-quick-revise="各項目が長いため、2つの短い文や項目に分割して読みやすくして" class="quick-revise-chip text-[10px] bg-white hover:bg-medical-50 text-slate-600 hover:text-medical-700 border border-slate-200 px-2 py-0.5 rounded-full transition">文章を分割</button>
+                <button type="button" data-quick-revise="現場でイメージしやすい具体的な行動例や補足項目を1つ追加して" class="quick-revise-chip text-[10px] bg-white hover:bg-medical-50 text-slate-600 hover:text-medical-700 border border-slate-200 px-2 py-0.5 rounded-full transition">具体例を追加</button>
+              </div>
+            </div>
+            <div class="flex items-center space-x-2">
+              <input
+                type="text"
+                id="slideReviseInput"
+                placeholder="例：1. 2. 3. を ① ② ③ に変更して / 2番目の項目を2つに分割して / 専門用語をもっと優しくして"
+                class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
+              />
+              <button
+                type="button"
+                id="applySlideReviseBtn"
+                class="shrink-0 bg-medical-600 hover:bg-medical-700 disabled:opacity-50 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-2xs transition flex items-center space-x-1.5"
+              >
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>修正を反映</span>
+              </button>
             </div>
           </div>
         </div>
@@ -665,8 +736,11 @@
       sources: [],
       currentSlideIndex: 0,
       isGenerating: false,
+      isRevisingSlide: false,
       useSearchGrounding: true,
       autoGenerateImages: false,
+      useSlideAnimations: true,
+      fontSizeScale: 'normal', // 'small' | 'normal' | 'large'
       customApiKey: '',
       attachedFiles: [] // { id, name, type, sizeLabel, textContent?, pdfBase64? }
     };
@@ -739,6 +813,9 @@
     const presenterRoleInput = document.getElementById('presenterRoleInput');
     const useSearchGroundingToggle = document.getElementById('useSearchGroundingToggle');
     const useImageGenToggle = document.getElementById('useImageGenToggle');
+    const useSlideAnimationToggle = document.getElementById('useSlideAnimationToggle');
+    const slideReviseInput = document.getElementById('slideReviseInput');
+    const applySlideReviseBtn = document.getElementById('applySlideReviseBtn');
     const generateBtn = document.getElementById('generateBtn');
     const generateBtnText = document.getElementById('generateBtnText');
     const sampleBtn = document.getElementById('sampleBtn');
@@ -1074,6 +1151,199 @@
       appState.autoGenerateImages = e.target.checked;
     });
 
+    // スライドアニメーションON/OFFトグル同期
+    useSlideAnimationToggle.addEventListener('change', (e) => {
+      appState.useSlideAnimations = e.target.checked;
+      showToast(
+        appState.useSlideAnimations
+          ? 'スライドアニメーション（PPT全体）をONにしました'
+          : 'スライドアニメーション（PPT全体）をOFFにしました',
+        'info'
+      );
+    });
+
+    // 全体の文字サイズ調整ボタン制御
+    document.querySelectorAll('.font-scale-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const scale = btn.getAttribute('data-fontscale');
+        if (!scale) return;
+        appState.fontSizeScale = scale;
+
+        document.querySelectorAll('.font-scale-btn').forEach((b) => {
+          const isSelected = b.getAttribute('data-fontscale') === scale;
+          b.className = isSelected
+            ? 'font-scale-btn px-2 py-0.5 rounded text-[11px] font-bold transition bg-white text-medical-700 shadow-2xs'
+            : 'font-scale-btn px-2 py-0.5 rounded text-[11px] font-bold transition text-slate-600 hover:bg-white';
+        });
+
+        if (appState.presentationData) {
+          renderCurrentSlide(false);
+          const labelMap = { small: '小（コンパクト）', normal: '標準', large: '大（見やすさ重視）' };
+          showToast(`全体の文字サイズを「${labelMap[scale]}」に変更しました`, 'info');
+        }
+      });
+    });
+
+    // クイック修正チップ入力
+    document.querySelectorAll('.quick-revise-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const instruction = chip.getAttribute('data-quick-revise') || '';
+        slideReviseInput.value = instruction;
+        slideReviseInput.focus();
+      });
+    });
+
+    // スライドごとのAI修正依頼実行
+    async function handleSlideRevision() {
+      const instruction = slideReviseInput.value.trim();
+      if (!instruction) {
+        showToast('修正したい内容を入力してください（例：番号を①②③に変更して）', 'error');
+        slideReviseInput.focus();
+        return;
+      }
+      if (!appState.presentationData || appState.isRevisingSlide) return;
+
+      const apiKey = getEffectiveApiKey();
+      const isExternalHost = !window.location.hostname.includes('googleusercontent') && !window.location.hostname.includes('localhost') && window.location.protocol !== 'blob:';
+      if (isExternalHost && !apiKey) {
+        showToast('右上の「APIキー設定」からGemini APIキーを設定してください', 'error');
+        apiKeyModal.classList.remove('hidden');
+        return;
+      }
+
+      appState.isRevisingSlide = true;
+      applySlideReviseBtn.disabled = true;
+      applySlideReviseBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span>修正中...</span>';
+
+      const idx = appState.currentSlideIndex;
+      const profile = TARGET_PROFILES[appState.targetAudience] || TARGET_PROFILES.general;
+
+      try {
+        if (idx === 0) {
+          // 表紙スライドの修正
+          const currentCover = {
+            presentationTitle: appState.presentationData.presentationTitle,
+            subtitle: appState.presentationData.subtitle,
+            presenter: appState.presentationData.presenter
+          };
+
+          const prompt = `あなたは医療プレゼン資料の編集アシスタントです。
+以下の「表紙スライドJSON」に対して、ユーザーの修正指示を反映した新しいJSONのみを出力してください。
+発表対象者（${profile.label}）にふさわしいトーンを保ってください。
+
+【現在の表紙データ】
+${JSON.stringify(currentCover, null, 2)}
+
+【ユーザーの修正指示】
+${instruction}
+
+【出力形式（JSONのみ）】
+{
+  "presentationTitle": "...",
+  "subtitle": "...",
+  "presenter": "..."
+}`;
+
+          const res = await callGeminiText(apiKey, {
+            contents: [{ role: 'user', parts: [{ text: prompt }] }]
+          });
+          if (!res.ok) throw new Error(res.status === 429 ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください' : `APIエラー (HTTP ${res.status})${res.errorDetail ? ': ' + res.errorDetail.slice(0, 120) : ''}`);
+          const result = await res.json();
+          const rawText = result.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n') || '';
+          const updatedCover = extractAndParseJson(rawText);
+
+          if (updatedCover.presentationTitle) appState.presentationData.presentationTitle = updatedCover.presentationTitle;
+          if (updatedCover.subtitle !== undefined) appState.presentationData.subtitle = updatedCover.subtitle;
+          if (updatedCover.presenter !== undefined) appState.presentationData.presenter = updatedCover.presenter;
+        } else {
+          // 本編スライドの修正
+          const slide = appState.presentationData.slides[idx - 1];
+          const targetObj = {
+            layout: slide.layout,
+            kicker: slide.kicker,
+            title: slide.title,
+            takeaway: slide.takeaway,
+            bulletStyle: slide.bulletStyle || 'number',
+            bullets: slide.bullets,
+            leftColumnTitle: slide.leftColumnTitle,
+            leftColumnPoints: slide.leftColumnPoints,
+            rightColumnTitle: slide.rightColumnTitle,
+            rightColumnPoints: slide.rightColumnPoints,
+            highlightStat: slide.highlightStat,
+            speakerNote: slide.speakerNote
+          };
+
+          const prompt = `あなたは医療プレゼン資料の編集アシスタントです。
+以下の「スライドデータJSON」に対して、ユーザーの修正指示を正確に反映した新しいJSONのみを出力してください。
+
+【重要な編集ルール】
+- ユーザーが「① ② ③にして」「丸数字にして」と指示した場合は、"bulletStyle" を "circleNumber" にし、bullets配列の各文字列の先頭には番号を重複して付けないでください（システムが自動で①②③を付与します）。
+- ユーザーが「1. 2. 3. にして」「数字に戻して」と指示した場合は、"bulletStyle" を "number" にしてください。
+- ユーザーが「・（中黒）やチェックにして」「番号を消して」と指示した場合は、"bulletStyle" を "dot" にしてください。
+- ユーザーが「文章を分割して」「2つに分けて」「項目を追加して」と指示した場合は、bullets や leftColumnPoints / rightColumnPoints の配列要素を適切に分割・追加してください（最大5項目まで）。
+- 発表対象者（${profile.label}）にふさわしい表現を維持してください。
+
+【現在のスライドデータ】
+${JSON.stringify(targetObj, null, 2)}
+
+【ユーザーの修正指示】
+${instruction}
+
+【出力形式（同じキー構造のJSONのみ）】`;
+
+          const res = await callGeminiText(apiKey, {
+            contents: [{ role: 'user', parts: [{ text: prompt }] }]
+          });
+          if (!res.ok) throw new Error(res.status === 429 ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください' : `APIエラー (HTTP ${res.status})${res.errorDetail ? ': ' + res.errorDetail.slice(0, 120) : ''}`);
+          const result = await res.json();
+          const rawText = result.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('\n') || '';
+          const updatedSlide = extractAndParseJson(rawText);
+
+          if (updatedSlide.layout && ['bullets3', 'twoColumn', 'highlight'].includes(updatedSlide.layout)) {
+            slide.layout = updatedSlide.layout;
+          }
+          if (updatedSlide.kicker) slide.kicker = updatedSlide.kicker;
+          if (updatedSlide.title) slide.title = updatedSlide.title;
+          if (updatedSlide.takeaway !== undefined) slide.takeaway = updatedSlide.takeaway;
+          if (updatedSlide.bulletStyle && ['number', 'circleNumber', 'dot'].includes(updatedSlide.bulletStyle)) {
+            slide.bulletStyle = updatedSlide.bulletStyle;
+          }
+          if (Array.isArray(updatedSlide.bullets) && updatedSlide.bullets.length > 0) {
+            slide.bullets = updatedSlide.bullets.slice(0, 6);
+          }
+          if (updatedSlide.leftColumnTitle) slide.leftColumnTitle = updatedSlide.leftColumnTitle;
+          if (Array.isArray(updatedSlide.leftColumnPoints) && updatedSlide.leftColumnPoints.length > 0) {
+            slide.leftColumnPoints = updatedSlide.leftColumnPoints.slice(0, 5);
+          }
+          if (updatedSlide.rightColumnTitle) slide.rightColumnTitle = updatedSlide.rightColumnTitle;
+          if (Array.isArray(updatedSlide.rightColumnPoints) && updatedSlide.rightColumnPoints.length > 0) {
+            slide.rightColumnPoints = updatedSlide.rightColumnPoints.slice(0, 5);
+          }
+          if (updatedSlide.highlightStat) slide.highlightStat = updatedSlide.highlightStat;
+          if (updatedSlide.speakerNote !== undefined) slide.speakerNote = updatedSlide.speakerNote;
+        }
+
+        slideReviseInput.value = '';
+        renderCurrentSlide(true);
+        renderThumbnails();
+        showToast('スライドの修正を反映しました！', 'success');
+      } catch (err) {
+        showToast(`スライド修正に失敗しました: ${err.message}`, 'error');
+      } finally {
+        appState.isRevisingSlide = false;
+        applySlideReviseBtn.disabled = false;
+        applySlideReviseBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i><span>修正を反映</span>';
+      }
+    }
+
+    applySlideReviseBtn.addEventListener('click', handleSlideRevision);
+    slideReviseInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleSlideRevision();
+      }
+    });
+
     // ターゲット選択ボタン制御
     document.querySelectorAll('.target-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1106,6 +1376,47 @@
     });
 
     // 指数バックオフ付き Fetch ヘルパー
+
+    // 無料枠でも使えるモデルで順に試す（グラウンディング→標準→軽量モデル）
+    async function callGeminiText(apiKey, body, wantGrounding = false) {
+      const attempts = wantGrounding
+        ? [
+            { model: 'gemini-3.5-flash', grounding: true },
+            { model: 'gemini-3.5-flash', grounding: false },
+            { model: 'gemini-3.5-flash-lite', grounding: false }
+          ]
+        : [
+            { model: 'gemini-3.5-flash', grounding: false },
+            { model: 'gemini-3.5-flash-lite', grounding: false }
+          ];
+      let response = null;
+      let detail = '';
+      for (const attempt of attempts) {
+        const reqBody = { ...body };
+        if (attempt.grounding) reqBody.tools = [{ google_search: {} }];
+        response = await fetchWithRetry(
+          `https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify(reqBody)
+          }
+        );
+        if (response.ok) {
+          response.usedGrounding = attempt.grounding;
+          return response;
+        }
+        try {
+          const errBody = await response.clone().json();
+          detail = errBody?.error?.message || '';
+        } catch (e) {}
+        if (/api key/i.test(detail) && [400, 401, 403].includes(response.status)) break;
+        if (![400, 403, 404, 429, 500, 503].includes(response.status)) break;
+      }
+      if (response) response.errorDetail = detail;
+      return response;
+    }
+
     async function fetchWithRetry(url, options, maxRetries = 3) {
       let delay = 1000;
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
@@ -1458,52 +1769,20 @@
       }
 
       try {
-        const attempts = wantSearch
-          ? [
-              { model: 'gemini-3.5-flash', grounding: true },
-              { model: 'gemini-3.5-flash', grounding: false },
-              { model: 'gemini-3.5-flash-lite', grounding: false }
-            ]
-          : [
-              { model: 'gemini-3.5-flash', grounding: false },
-              { model: 'gemini-3.5-flash-lite', grounding: false }
-            ];
-        let response = null;
-        let usedSearchGrounding = false;
-        let lastDetail = '';
-        for (const attempt of attempts) {
-          if (!attempt.grounding && wantSearch) {
-            loadingTitle.textContent = '添付資料＆標準ナレッジモードで作成中...';
-            loadingSubtext.textContent = '添付ソースと確立された医療知見ベースでスライドを構成します。';
-          }
-          const body = {
-            contents: [{ role: 'user', parts: userParts }],
-            systemInstruction: { parts: [{ text: systemInstruction }] }
-          };
-          if (attempt.grounding) body.tools = [{ google_search: {} }];
-          response = await fetchWithRetry(
-            `https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-              body: JSON.stringify(body)
-            }
-          );
-          if (response.ok) { usedSearchGrounding = attempt.grounding; break; }
-          try {
-            const errBody = await response.clone().json();
-            lastDetail = errBody?.error?.message || '';
-          } catch (e) {}
-          if (/api key/i.test(lastDetail) && [400, 401, 403].includes(response.status)) {
-            throw new Error('APIキーが正しくないか、利用できない状態です。右上の「APIキー設定」からキーを確認してください');
-          }
-          if (![400, 403, 404, 429, 500, 503].includes(response.status)) break;
-        }
+        const response = await callGeminiText(apiKey, {
+          contents: [{ role: 'user', parts: userParts }],
+          systemInstruction: { parts: [{ text: systemInstruction }] }
+        }, wantSearch);
+        const usedSearchGrounding = Boolean(response && response.usedGrounding);
         if (!response || !response.ok) {
           const status = response ? response.status : 0;
+          const detail = response ? (response.errorDetail || '') : '';
+          if (/api key/i.test(detail) && [400, 401, 403].includes(status)) {
+            throw new Error('APIキーが正しくないか、利用できない状態です。右上の「APIキー設定」からキーを確認してください');
+          }
           throw new Error(status === 429
             ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください'
-            : `APIリクエストエラー (HTTP ${status})${lastDetail ? ': ' + lastDetail.slice(0, 160) : ''}`);
+            : `APIリクエストエラー (HTTP ${status})${detail ? ': ' + detail.slice(0, 160) : ''}`);
         }
 
         const result = await response.json();
@@ -1555,6 +1834,7 @@
           kicker: s.kicker || 'POINT',
           title: s.title || 'スライドタイトル',
           takeaway: s.takeaway || '',
+          bulletStyle: 'number',
           bullets: Array.isArray(s.bullets) && s.bullets.length > 0 ? s.bullets.slice(0, 4) : ['要点を整理しています'],
           leftColumnTitle: s.leftColumnTitle || '現状・課題',
           leftColumnPoints: Array.isArray(s.leftColumnPoints) && s.leftColumnPoints.length > 0 ? s.leftColumnPoints.slice(0, 3) : ['従来の課題点'],
@@ -1641,7 +1921,7 @@
     }
 
     // 現在のスライド描画
-    function renderCurrentSlide() {
+    function renderCurrentSlide(animate = true) {
       const data = appState.presentationData;
       if (!data) return;
 
@@ -1672,6 +1952,11 @@
         speakerNoteText.textContent = slide.speakerNote || '';
       }
 
+      // アニメーションON時は切り替えエフェクトをプレビュー再生
+      if (animate && appState.useSlideAnimations && slidePreviewStage.firstElementChild) {
+        slidePreviewStage.firstElementChild.classList.add('slide-animate-enter');
+      }
+
       bindInlineEditListeners();
       bindSlideDropZone();
     }
@@ -1680,8 +1965,54 @@
       return TARGET_PROFILES[appState.targetAudience]?.label || '皆さまに';
     }
 
+    // 箇条書きの番号バッジ・接頭辞整形ヘルパー
+    function formatBulletPrefix(style, index) {
+      const circleNums = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+      if (style === 'circleNumber') {
+        return circleNums[index] || `${index + 1}`;
+      }
+      if (style === 'dot') {
+        return '•';
+      }
+      return `${index + 1}`;
+    }
+
+    // 文字サイズスケールに応じたTailwindクラス群を取得
+    function getFontScaleClasses() {
+      const scale = appState.fontSizeScale || 'normal';
+      if (scale === 'small') {
+        return {
+          coverTitle: 'text-lg sm:text-2xl md:text-3xl',
+          coverSubtitle: 'text-xs sm:text-sm md:text-base',
+          slideTitle: 'text-sm sm:text-lg md:text-xl',
+          bulletText: 'text-[11px] sm:text-xs md:text-sm',
+          colText: 'text-[11px] sm:text-xs',
+          takeawayText: 'text-[11px] sm:text-xs'
+        };
+      }
+      if (scale === 'large') {
+        return {
+          coverTitle: 'text-2xl sm:text-4xl md:text-[42px]',
+          coverSubtitle: 'text-sm sm:text-lg md:text-xl',
+          slideTitle: 'text-lg sm:text-2xl md:text-[28px]',
+          bulletText: 'text-sm sm:text-base md:text-[17px]',
+          colText: 'text-xs sm:text-sm md:text-[15px]',
+          takeawayText: 'text-xs sm:text-sm md:text-base'
+        };
+      }
+      return {
+        coverTitle: 'text-xl sm:text-3xl md:text-4xl',
+        coverSubtitle: 'text-xs sm:text-base md:text-lg',
+        slideTitle: 'text-base sm:text-xl md:text-2xl',
+        bulletText: 'text-xs sm:text-sm md:text-[15px]',
+        colText: 'text-xs sm:text-sm',
+        takeawayText: 'text-xs sm:text-sm'
+      };
+    }
+
     // 表紙スライドHTML描画
     function renderCoverSlide(data) {
+      const fc = getFontScaleClasses();
       const showImgBox = appState.autoGenerateImages || Boolean(data.coverImageUrl);
       const rightVisualHtml = showImgBox
         ? `<div class="w-36 sm:w-48 md:w-56 shrink-0 flex flex-col items-center justify-center">
@@ -1717,12 +2048,12 @@
               <h2
                 data-field="presentationTitle"
                 contenteditable="true"
-                class="text-xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 leading-tight tracking-tight"
+                class="${fc.coverTitle} font-extrabold text-slate-900 leading-tight tracking-tight"
               >${escapeHtml(data.presentationTitle)}</h2>
               <p
                 data-field="subtitle"
                 contenteditable="true"
-                class="text-xs sm:text-base md:text-lg text-slate-600 font-medium leading-relaxed"
+                class="${fc.coverSubtitle} text-slate-600 font-medium leading-relaxed"
               >${escapeHtml(data.subtitle)}</p>
             </div>
             ${rightVisualHtml}
@@ -1738,6 +2069,8 @@
 
     // 本編スライドHTML描画
     function renderBodySlide(slide, slideNum) {
+      const fc = getFontScaleClasses();
+      const bStyle = slide.bulletStyle || 'number';
       const showImgBox = appState.autoGenerateImages || Boolean(slide.imageUrl);
       const imageBoxHtml = showImgBox
         ? `<div class="w-28 sm:w-36 md:w-44 shrink-0 flex flex-col items-center justify-center">
@@ -1763,10 +2096,10 @@
 
       if (slide.layout === 'twoColumn') {
         const leftItems = (slide.leftColumnPoints || [])
-          .map((pt, i) => `<li data-field="leftColumnPoints" data-index="${i}" contenteditable="true" class="text-xs sm:text-sm text-slate-700 leading-snug flex items-start space-x-2"><span class="text-slate-400 font-bold">•</span><span>${escapeHtml(pt)}</span></li>`)
+          .map((pt, i) => `<li data-field="leftColumnPoints" data-index="${i}" contenteditable="true" class="${fc.colText} text-slate-700 leading-snug flex items-start space-x-2"><span class="text-slate-400 font-bold">•</span><span>${escapeHtml(pt)}</span></li>`)
           .join('');
         const rightItems = (slide.rightColumnPoints || [])
-          .map((pt, i) => `<li data-field="rightColumnPoints" data-index="${i}" contenteditable="true" class="text-xs sm:text-sm text-slate-800 font-medium leading-snug flex items-start space-x-2"><span class="text-medical-600 font-bold">✓</span><span>${escapeHtml(pt)}</span></li>`)
+          .map((pt, i) => `<li data-field="rightColumnPoints" data-index="${i}" contenteditable="true" class="${fc.colText} text-slate-800 font-medium leading-snug flex items-start space-x-2"><span class="text-medical-600 font-bold">✓</span><span>${escapeHtml(pt)}</span></li>`)
           .join('');
 
         bodyContentHtml = `
@@ -1787,7 +2120,7 @@
         `;
       } else if (slide.layout === 'highlight') {
         const bulletsHtml = (slide.bullets || [])
-          .map((b, i) => `<li data-field="bullets" data-index="${i}" contenteditable="true" class="text-xs sm:text-sm text-slate-700 flex items-start space-x-2"><span class="w-4 h-4 rounded-full bg-medical-100 text-medical-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span><span>${escapeHtml(b)}</span></li>`)
+          .map((b, i) => `<li data-field="bullets" data-index="${i}" contenteditable="true" class="${fc.colText} text-slate-700 flex items-start space-x-2"><span class="w-4 h-4 rounded-full bg-medical-100 text-medical-700 text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${formatBulletPrefix(bStyle, i)}</span><span>${escapeHtml(b)}</span></li>`)
           .join('');
 
         bodyContentHtml = `
@@ -1805,7 +2138,7 @@
         `;
       } else {
         const bulletsHtml = (slide.bullets || [])
-          .map((b, i) => `<li data-field="bullets" data-index="${i}" contenteditable="true" class="text-xs sm:text-sm md:text-[15px] text-slate-800 font-medium flex items-start space-x-2.5 leading-snug"><span class="w-5 h-5 rounded-full bg-medical-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span><span>${escapeHtml(b)}</span></li>`)
+          .map((b, i) => `<li data-field="bullets" data-index="${i}" contenteditable="true" class="${fc.bulletText} text-slate-800 font-medium flex items-start space-x-2.5 leading-snug"><span class="w-5 h-5 rounded-full bg-medical-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${formatBulletPrefix(bStyle, i)}</span><span>${escapeHtml(b)}</span></li>`)
           .join('');
 
         bodyContentHtml = `
@@ -1823,7 +2156,7 @@
               <span data-field="kicker" contenteditable="true" class="uppercase tracking-wider">${escapeHtml(slide.kicker)}</span>
               <span class="text-slate-400 font-semibold">0${slideNum}</span>
             </div>
-            <h3 data-field="title" contenteditable="true" class="text-base sm:text-xl md:text-2xl font-extrabold text-slate-900 leading-tight">
+            <h3 data-field="title" contenteditable="true" class="${fc.slideTitle} font-extrabold text-slate-900 leading-tight">
               ${escapeHtml(slide.title)}
             </h3>
           </div>
@@ -1837,7 +2170,7 @@
           <!-- 下部キーメッセージ（ざっくり印象に残る一言） -->
           ${
             slide.takeaway
-              ? `<div class="mt-3 pt-2 border-t border-slate-100 flex items-center space-x-2 text-xs sm:text-sm font-bold text-trust-800">
+              ? `<div class="mt-3 pt-2 border-t border-slate-100 flex items-center space-x-2 ${fc.takeawayText} font-bold text-trust-800">
                   <i class="fa-solid fa-lightbulb text-amber-500 shrink-0"></i>
                   <span data-field="takeaway" contenteditable="true" class="truncate">${escapeHtml(slide.takeaway)}</span>
                 </div>`
@@ -2036,16 +2369,31 @@
         const BG_LIGHT = 'F0FDFA';
         const CARD_BG = 'F8FAFC';
 
+        // 文字サイズスケール倍率（small: -2pt, normal: 0pt, large: +2.5pt）
+        const fontDelta = appState.fontSizeScale === 'small' ? -2 : appState.fontSizeScale === 'large' ? 2.5 : 0;
+        const enableAnimations = appState.useSlideAnimations;
+
+        // 番号フォーマットヘルパー（PPTX用）
+        const formatPptxBullet = (style, index, text) => {
+          const circleNums = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧'];
+          if (style === 'circleNumber') return `${circleNums[index] || (index + 1)} ${text}`;
+          if (style === 'dot') return `• ${text}`;
+          return `${index + 1}. ${text}`;
+        };
+
         // 1. 表紙スライド
         const coverSlide = pptx.addSlide();
         coverSlide.background = { color: BG_LIGHT };
+        if (enableAnimations) {
+          coverSlide.transition = { type: 'fade', speed: 'med' };
+        }
 
         coverSlide.addText(TARGET_PROFILES[appState.targetAudience]?.badgeText || 'PRESENTATION', {
           x: 0.8,
           y: 0.7,
           w: 4.5,
           h: 0.4,
-          fontSize: 12,
+          fontSize: Math.max(10, 12 + fontDelta),
           bold: true,
           color: TEAL
         });
@@ -2056,7 +2404,7 @@
           y: 1.5,
           w: coverTitleWidth,
           h: 1.8,
-          fontSize: 34,
+          fontSize: Math.max(24, 34 + fontDelta * 1.5),
           bold: true,
           color: NAVY,
           valign: 'middle'
@@ -2068,7 +2416,7 @@
             y: 3.4,
             w: coverTitleWidth,
             h: 1.1,
-            fontSize: 16,
+            fontSize: Math.max(13, 16 + fontDelta),
             color: SLATE,
             valign: 'top'
           });
@@ -2090,7 +2438,7 @@
             y: 4.95,
             w: 11.5,
             h: 0.4,
-            fontSize: 13,
+            fontSize: Math.max(11, 13 + fontDelta),
             bold: true,
             color: DARK_TEAL
           });
@@ -2100,13 +2448,19 @@
         data.slides.forEach((slide, idx) => {
           const s = pptx.addSlide();
           s.background = { color: 'FFFFFF' };
+          if (enableAnimations) {
+            // レイアウトに応じた効果的なスライド切り替えアニメーションを自動設定
+            const transType = slide.layout === 'highlight' ? 'zoom' : slide.layout === 'twoColumn' ? 'push' : 'wipe';
+            s.transition = { type: transType, speed: 'fast' };
+          }
+          const bStyle = slide.bulletStyle || 'number';
 
           s.addText(`${slide.kicker || 'POINT'}  |  ${idx + 1} / ${data.slides.length}`, {
             x: 0.7,
             y: 0.35,
             w: 11.9,
             h: 0.3,
-            fontSize: 10,
+            fontSize: Math.max(9, 10 + fontDelta * 0.5),
             bold: true,
             color: TEAL
           });
@@ -2116,7 +2470,7 @@
             y: 0.68,
             w: 11.9,
             h: 0.65,
-            fontSize: 24,
+            fontSize: Math.max(18, 24 + fontDelta),
             bold: true,
             color: NAVY
           });
@@ -2147,7 +2501,7 @@
               y: 1.75,
               w: colW - 0.4,
               h: 0.4,
-              fontSize: 15,
+              fontSize: Math.max(12, 15 + fontDelta),
               bold: true,
               color: SLATE
             });
@@ -2158,7 +2512,7 @@
                 y: 2.2,
                 w: colW - 0.4,
                 h: 2.4,
-                fontSize: 14,
+                fontSize: Math.max(11, 14 + fontDelta),
                 color: NAVY
               }
             );
@@ -2177,7 +2531,7 @@
               y: 1.75,
               w: colW - 0.4,
               h: 0.4,
-              fontSize: 15,
+              fontSize: Math.max(12, 15 + fontDelta),
               bold: true,
               color: DARK_TEAL
             });
@@ -2188,7 +2542,7 @@
                 y: 2.2,
                 w: colW - 0.4,
                 h: 2.4,
-                fontSize: 14,
+                fontSize: Math.max(11, 14 + fontDelta),
                 bold: true,
                 color: NAVY
               }
@@ -2207,7 +2561,7 @@
               y: 1.8,
               w: statW - 0.3,
               h: 2.7,
-              fontSize: 22,
+              fontSize: Math.max(18, 22 + fontDelta),
               bold: true,
               color: 'FFFFFF',
               align: 'center',
@@ -2218,7 +2572,7 @@
             const listW = contentW - statW - 0.3;
             s.addText(
               (slide.bullets || []).map((b, i) => ({
-                text: `${i + 1}. ${b}\n\n`,
+                text: `${formatPptxBullet(bStyle, i, b)}\n\n`,
                 options: { breakLine: true }
               })),
               {
@@ -2226,7 +2580,7 @@
                 y: 1.75,
                 w: listW,
                 h: 2.9,
-                fontSize: 16,
+                fontSize: Math.max(13, 16 + fontDelta),
                 color: NAVY,
                 valign: 'middle'
               }
@@ -2234,7 +2588,7 @@
           } else {
             s.addText(
               (slide.bullets || []).map((b, i) => ({
-                text: `${i + 1}. ${b}\n\n`,
+                text: `${formatPptxBullet(bStyle, i, b)}\n\n`,
                 options: { breakLine: true }
               })),
               {
@@ -2242,7 +2596,7 @@
                 y: 1.65,
                 w: contentW - 0.2,
                 h: 3.1,
-                fontSize: 17,
+                fontSize: Math.max(14, 17 + fontDelta),
                 color: NAVY,
                 valign: 'middle'
               }
@@ -2265,7 +2619,7 @@
               y: 4.95,
               w: 11.9,
               h: 0.4,
-              fontSize: 14,
+              fontSize: Math.max(12, 14 + fontDelta),
               bold: true,
               color: DARK_TEAL
             });
@@ -2280,6 +2634,9 @@
         if (appState.sources && appState.sources.length > 0) {
           const refSlide = pptx.addSlide();
           refSlide.background = { color: 'FFFFFF' };
+          if (enableAnimations) {
+            refSlide.transition = { type: 'fade', speed: 'fast' };
+          }
           refSlide.addText('Web検索で確認した参照情報源', {
             x: 0.7,
             y: 0.5,
