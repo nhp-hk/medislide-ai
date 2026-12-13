@@ -21,6 +21,10 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <!-- PptxGenJS for PowerPoint (.pptx) generation -->
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <!-- Mammoth.js for Word (.docx) parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <!-- SheetJS (xlsx) for Excel (.xlsx, .xls, .csv) parsing -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -80,48 +84,45 @@
     }
     /* 編集可能領域のホバー強調 */
     [contenteditable="true"]:hover {
-      outline: 2px dashed rgba(13, 148, 136, 0.45);
-      outline-offset: 2px;
+      outline: 2px dashed #0d9488;
+      outline-offset: 3px;
       border-radius: 6px;
+      cursor: text;
     }
     [contenteditable="true"]:focus {
       outline: 2px solid #0d9488;
-      outline-offset: 2px;
+      outline-offset: 3px;
       border-radius: 6px;
-      background-color: rgba(240, 253, 250, 0.75);
+      background-color: rgba(240, 253, 250, 0.7);
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased selection:bg-medical-200 selection:text-medical-900 min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
-  <!-- ヘッダーバー -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center space-x-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-medical-600 to-trust-700 flex items-center justify-center text-white shadow-sm shrink-0">
-          <i class="fa-solid fa-staff-snake text-lg"></i>
+  <!-- トップナビゲーションバー -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-medical-600 to-trust-700 flex items-center justify-center text-white shadow-sm">
+          <i class="fa-solid fa-file-medical text-lg"></i>
         </div>
-        <div class="min-w-0">
+        <div>
           <div class="flex items-center space-x-2">
-            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
-              MediSlide AI
-            </h1>
-            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-medical-50 text-medical-700 border border-medical-200">
-              医療従事者向け PPTX ジェネレーター
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">MediSlide AI</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-medical-50 text-medical-700 border border-medical-200">
+              医療従事者向けPPTX生成
             </span>
           </div>
-          <p class="text-xs text-slate-500 truncate hidden md:block">
-            キーワード・Web根拠・対象者別トーンから「一目で伝わる」PowerPoint資料を自動作成
-          </p>
+          <p class="text-xs text-slate-500 hidden md:block">根拠ある最新情報と相手別の表現で、一目で伝わるスライドを作成</p>
         </div>
       </div>
 
-      <div class="flex items-center space-x-2 sm:space-x-3 shrink-0">
+      <div class="flex items-center space-x-2 sm:space-x-3">
         <button
           id="apiKeyBtn"
           type="button"
-          class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
-          title="GitHub Pages等の外部サイトで使う場合にGemini APIキーを設定します"
+          class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-300 px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
+          title="GitHub Pages等で公開して使う場合にGemini APIキーを設定します"
         >
           <i class="fa-solid fa-key text-amber-600"></i>
           <span class="hidden md:inline">APIキー設定</span>
@@ -296,10 +297,98 @@
         </div>
         <textarea
           id="topicInput"
-          rows="5"
+          rows="4"
           placeholder="例：糖尿病の重症化予防、定期受診の大切さ、食事と運動のちょっとしたコツ。地域住民向けの市民公開講座で10分程度で話す想定。"
           class="w-full rounded-xl border border-slate-300 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20 p-3.5 text-sm text-slate-800 placeholder:text-slate-400 transition resize-y"
         ></textarea>
+      </div>
+
+      <!-- 2.5 参照ソース連携（Word / Excel / PDF / NotebookLM） -->
+      <div class="bg-slate-50 rounded-xl border border-slate-200/90 p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-bold text-slate-700 flex items-center space-x-1.5">
+            <i class="fa-solid fa-folder-open text-medical-600"></i>
+            <span>参照ソース連携（PDF / Word / Excel / NotebookLM）</span>
+          </div>
+          <span class="text-[10px] font-semibold text-slate-400">任意・複数可</span>
+        </div>
+
+        <!-- ファイルドロップ＆選択エリア -->
+        <div
+          id="docDropZone"
+          class="border-2 border-dashed border-slate-300 hover:border-medical-500 bg-white rounded-xl p-3 text-center cursor-pointer transition group"
+        >
+          <input
+            type="file"
+            id="docFileInput"
+            multiple
+            accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md"
+            class="hidden"
+          />
+          <div class="flex flex-col items-center justify-center space-y-1">
+            <div class="flex items-center space-x-2 text-base">
+              <i class="fa-solid fa-file-pdf text-rose-500"></i>
+              <i class="fa-solid fa-file-word text-blue-600"></i>
+              <i class="fa-solid fa-file-excel text-emerald-600"></i>
+            </div>
+            <p class="text-xs font-bold text-slate-700 group-hover:text-medical-700">
+              クリックまたはドラッグ＆ドロップで資料を追加
+            </p>
+            <p class="text-[10px] text-slate-400">
+              対応形式: PDF, Word (.docx), Excel (.xlsx/.xls/.csv), テキスト
+            </p>
+          </div>
+        </div>
+
+        <!-- 添付済みファイルリスト -->
+        <div id="attachedFilesList" class="space-y-1.5 hidden"></div>
+
+        <!-- NotebookLM 連携トグル＆入力エリア -->
+        <div class="pt-1 border-t border-slate-200/70">
+          <div class="flex items-center justify-between">
+            <button
+              type="button"
+              id="toggleNotebookLmBtn"
+              class="text-xs font-bold text-trust-700 hover:text-trust-800 flex items-center space-x-1.5 py-1"
+            >
+              <i class="fa-solid fa-book-open-reader"></i>
+              <span>NotebookLM（Gemini Notebook）の要約・メモを貼り付ける</span>
+              <i id="notebookLmChevron" class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
+            </button>
+            <a
+              href="https://notebooklm.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[10px] font-semibold text-slate-500 hover:text-trust-700 underline flex items-center space-x-1"
+              title="別タブでNotebookLMを開きます"
+            >
+              <span>NotebookLMを開く</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[9px]"></i>
+            </a>
+          </div>
+
+          <div id="notebookLmPanel" class="hidden mt-2 space-y-2">
+            <div class="flex items-center justify-between bg-trust-50/80 border border-trust-200/70 rounded-lg px-2.5 py-1.5">
+              <span class="text-[10px] text-trust-800">
+                NotebookLMで作成したブリーフィング資料や回答をそのまま貼り付けてください
+              </span>
+              <button
+                type="button"
+                id="copyNotebookPromptBtn"
+                class="shrink-0 text-[10px] font-bold bg-white hover:bg-trust-100 text-trust-800 border border-trust-300 px-2 py-1 rounded-md transition ml-2"
+                title="NotebookLMに貼り付けてスライド用ソースを抽出させる指示文をコピー"
+              >
+                <i class="fa-regular fa-copy mr-1"></i>抽出用プロンプト
+              </button>
+            </div>
+            <textarea
+              id="notebookLmInput"
+              rows="3"
+              placeholder="ここに NotebookLM のブリーフィングドキュメント・学習ガイド・回答テキストを貼り付け（引用番号 [1] 等が含まれていても自動整理します）"
+              class="w-full rounded-xl border border-slate-300 bg-white focus:border-trust-600 focus:ring-2 focus:ring-trust-500/20 p-2.5 text-xs text-slate-800 placeholder:text-slate-400 transition resize-y"
+            ></textarea>
+          </div>
+        </div>
       </div>
 
       <!-- 3. スライド枚数＆補足オプション -->
@@ -310,43 +399,64 @@
           </label>
           <select
             id="slideCountSelect"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs sm:text-sm text-slate-800 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
           >
-            <option value="4">コンパクト（表紙＋本編3枚 / 約3〜5分）</option>
-            <option value="5" selected>標準（表紙＋本編4枚 / 約5〜8分）</option>
-            <option value="7">しっかり解説（表紙＋本編6枚 / 約10分）</option>
+            <option value="4">コンパクト（計4枚・約3〜5分）</option>
+            <option value="5" selected>標準（計5枚・約5〜10分）</option>
+            <option value="7">しっかり解説（計7枚・約10〜15分）</option>
           </select>
         </div>
 
         <div>
           <label for="presenterRoleInput" class="block text-xs font-bold text-slate-600 mb-1.5">
-            発表者・所属（任意・表紙に記載）
+            発表者・所属（表紙に記載・任意）
           </label>
           <input
             type="text"
             id="presenterRoleInput"
-            placeholder="例：〇〇病院 地域医療連携室 / 看護師"
-            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
+            placeholder="例：〇〇病院 地域連携室"
+            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
           />
         </div>
       </div>
 
-      <!-- 4. ピクトグラム風イラスト自動挿入オプション -->
-      <div class="bg-trust-50/80 p-3.5 rounded-xl border border-trust-200/80 flex items-center justify-between">
-        <div class="pr-3">
-          <div class="text-xs font-bold text-trust-900 flex items-center space-x-1.5">
-            <i class="fa-solid fa-shapes text-trust-600"></i>
-            <span>ピクトグラム風イラスト自動挿入</span>
-            <span class="text-[10px] bg-trust-600 text-white px-1.5 py-0.5 rounded font-semibold">ICON</span>
+      <!-- 4. オプション設定（Web検索参照 / ピクトグラム風イラスト自動挿入） -->
+      <div class="space-y-2.5">
+        <!-- Web検索グラウンディング ON/OFF（デフォルトON） -->
+        <div class="bg-medical-50/80 p-3.5 rounded-xl border border-medical-200/80 flex items-center justify-between">
+          <div class="pr-3">
+            <div class="text-xs font-bold text-medical-900 flex items-center space-x-1.5">
+              <i class="fa-solid fa-globe text-medical-600"></i>
+              <span>Web検索グラウンディング（最新情報・根拠参照）</span>
+              <span class="text-[10px] bg-medical-600 text-white px-1.5 py-0.5 rounded font-semibold">SEARCH</span>
+            </div>
+            <p class="text-[11px] text-medical-800 mt-1 leading-tight">
+              Google検索から最新のガイドライン・制度動向を補完します（添付資料のみで作成したい場合はOFF）
+            </p>
           </div>
-          <p class="text-[11px] text-trust-800 mt-1 leading-tight">
-            シンプルでかわいらしいピクトグラム調の医療イラストを自動生成します（後から画像差し替えも可能）。※画像生成は有料枠のGemini APIキーが必要です。無料キーではOFFのままお使いください。
-          </p>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="useSearchGroundingToggle" class="sr-only peer" checked />
+            <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-medical-600"></div>
+          </label>
         </div>
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input type="checkbox" id="useImageGenToggle" class="sr-only peer" />
-          <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-trust-600"></div>
-        </label>
+
+        <!-- ピクトグラム風イラスト自動挿入 ON/OFF（デフォルトOFF） -->
+        <div class="bg-trust-50/80 p-3.5 rounded-xl border border-trust-200/80 flex items-center justify-between">
+          <div class="pr-3">
+            <div class="text-xs font-bold text-trust-900 flex items-center space-x-1.5">
+              <i class="fa-solid fa-shapes text-trust-600"></i>
+              <span>ピクトグラム風イラスト自動挿入</span>
+              <span class="text-[10px] bg-slate-500 text-white px-1.5 py-0.5 rounded font-semibold">有料API推奨</span>
+            </div>
+            <p class="text-[11px] text-trust-800 mt-1 leading-tight">
+              AIによる画像自動生成を行います（無料枠ではOFF推奨・生成後に「画像を取り込む」から手動挿入可能）
+            </p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="useImageGenToggle" class="sr-only peer" />
+            <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-trust-600"></div>
+          </label>
+        </div>
       </div>
 
       <!-- 生成実行ボタン -->
@@ -356,7 +466,7 @@
         class="w-full bg-gradient-to-r from-medical-600 to-trust-700 hover:from-medical-700 hover:to-trust-800 text-white font-bold py-3.5 px-5 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2.5 text-sm sm:text-base"
       >
         <i class="fa-solid fa-magnifying-glass-chart"></i>
-        <span>根拠を調査してスライドを生成</span>
+        <span id="generateBtnText">根拠を調査してスライドを生成</span>
       </button>
 
       <!-- 根拠・設計ポリシー案内 -->
@@ -555,8 +665,10 @@
       sources: [],
       currentSlideIndex: 0,
       isGenerating: false,
+      useSearchGrounding: true,
       autoGenerateImages: false,
-      customApiKey: ''
+      customApiKey: '',
+      attachedFiles: [] // { id, name, type, sizeLabel, textContent?, pdfBase64? }
     };
 
     const STORAGE_KEY_API = 'medislide_gemini_api_key';
@@ -625,8 +737,10 @@
     const charCount = document.getElementById('charCount');
     const slideCountSelect = document.getElementById('slideCountSelect');
     const presenterRoleInput = document.getElementById('presenterRoleInput');
+    const useSearchGroundingToggle = document.getElementById('useSearchGroundingToggle');
     const useImageGenToggle = document.getElementById('useImageGenToggle');
     const generateBtn = document.getElementById('generateBtn');
+    const generateBtnText = document.getElementById('generateBtnText');
     const sampleBtn = document.getElementById('sampleBtn');
     const headerDownloadBtn = document.getElementById('headerDownloadBtn');
     const downloadMainBtn = document.getElementById('downloadMainBtn');
@@ -634,6 +748,16 @@
     const copyPromptBtn = document.getElementById('copyPromptBtn');
     const uploadImageBtn = document.getElementById('uploadImageBtn');
     const imageUploadInput = document.getElementById('imageUploadInput');
+
+    // ドキュメントソース＆NotebookLM連携用DOM
+    const docDropZone = document.getElementById('docDropZone');
+    const docFileInput = document.getElementById('docFileInput');
+    const attachedFilesList = document.getElementById('attachedFilesList');
+    const toggleNotebookLmBtn = document.getElementById('toggleNotebookLmBtn');
+    const notebookLmChevron = document.getElementById('notebookLmChevron');
+    const notebookLmPanel = document.getElementById('notebookLmPanel');
+    const notebookLmInput = document.getElementById('notebookLmInput');
+    const copyNotebookPromptBtn = document.getElementById('copyNotebookPromptBtn');
 
     const apiKeyBtn = document.getElementById('apiKeyBtn');
     const apiKeyModal = document.getElementById('apiKeyModal');
@@ -741,6 +865,208 @@
     // 文字数カウント更新
     topicInput.addEventListener('input', () => {
       charCount.textContent = `${topicInput.value.length}文字`;
+    });
+
+    // NotebookLM パネル開閉＆抽出プロンプトコピー
+    toggleNotebookLmBtn.addEventListener('click', () => {
+      const isHidden = notebookLmPanel.classList.toggle('hidden');
+      notebookLmChevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(180deg)';
+    });
+
+    copyNotebookPromptBtn.addEventListener('click', () => {
+      const profile = TARGET_PROFILES[appState.targetAudience] || TARGET_PROFILES.general;
+      const promptText = `アップロードした資料をもとに、「${profile.label}」向けのプレゼンテーションスライドを作成するための要点整理を行ってください。
+【出力してほしい内容】
+1. 全体の結論・メインメッセージ（1文）
+2. 重要な事実・数値データ・ガイドライン根拠（箇条書き）
+3. 現場での課題と具体的な解決アクション（比較形式）
+4. 聴衆に最も覚えてほしい3つのポイント`;
+
+      const tempInput = document.createElement('textarea');
+      tempInput.value = promptText;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('NotebookLM用の要点抽出プロンプトをコピーしました！', 'info');
+    });
+
+    // Word / Excel / PDF / Text ファイル読み込み処理
+    docDropZone.addEventListener('click', () => {
+      docFileInput.value = '';
+      docFileInput.click();
+    });
+
+    docDropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      docDropZone.classList.add('border-medical-600', 'bg-medical-50/50');
+    });
+
+    docDropZone.addEventListener('dragleave', () => {
+      docDropZone.classList.remove('border-medical-600', 'bg-medical-50/50');
+    });
+
+    docDropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      docDropZone.classList.remove('border-medical-600', 'bg-medical-50/50');
+      if (e.dataTransfer?.files?.length) {
+        handleDocumentFiles(e.dataTransfer.files);
+      }
+    });
+
+    docFileInput.addEventListener('change', (e) => {
+      if (e.target.files?.length) {
+        handleDocumentFiles(e.target.files);
+      }
+    });
+
+    function formatFileSize(bytes) {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function arrayBufferToBase64(buffer) {
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      const len = bytes.byteLength;
+      for (let i = 0; i < len; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    async function handleDocumentFiles(fileList) {
+      for (const file of Array.from(fileList)) {
+        const ext = file.name.split('.').pop()?.toLowerCase() || '';
+        const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+        try {
+          if (ext === 'pdf') {
+            if (file.size > 15 * 1024 * 1024) {
+              showToast(`${file.name} は15MBを超えているためスキップしました`, 'error');
+              continue;
+            }
+            const buffer = await file.arrayBuffer();
+            const base64 = arrayBufferToBase64(buffer);
+            appState.attachedFiles.push({
+              id,
+              name: file.name,
+              ext: 'pdf',
+              sizeLabel: formatFileSize(file.size),
+              pdfBase64: base64
+            });
+          } else if (ext === 'docx') {
+            if (typeof mammoth === 'undefined') {
+              throw new Error('Word解析ライブラリが読み込まれていません');
+            }
+            const buffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+            const text = (result.value || '').trim();
+            if (!text) throw new Error('テキストを抽出できませんでした');
+            appState.attachedFiles.push({
+              id,
+              name: file.name,
+              ext: 'docx',
+              sizeLabel: formatFileSize(file.size),
+              textContent: text.slice(0, 25000)
+            });
+          } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
+            if (typeof XLSX === 'undefined') {
+              throw new Error('Excel解析ライブラリが読み込まれていません');
+            }
+            const buffer = await file.arrayBuffer();
+            const workbook = XLSX.read(buffer, { type: 'array' });
+            let combinedSheets = [];
+            workbook.SheetNames.forEach((sheetName) => {
+              const sheet = workbook.Sheets[sheetName];
+              const csvText = XLSX.utils.sheet_to_csv(sheet, { blankrows: false });
+              if (csvText.trim()) {
+                combinedSheets.push(`【シート: ${sheetName}】\n${csvText.trim()}`);
+              }
+            });
+            const fullExcelText = combinedSheets.join('\n\n').trim();
+            if (!fullExcelText) throw new Error('シート内にデータが見つかりませんでした');
+            appState.attachedFiles.push({
+              id,
+              name: file.name,
+              ext: 'xlsx',
+              sizeLabel: formatFileSize(file.size),
+              textContent: fullExcelText.slice(0, 25000)
+            });
+          } else if (['txt', 'md'].includes(ext)) {
+            const text = await file.text();
+            appState.attachedFiles.push({
+              id,
+              name: file.name,
+              ext: 'txt',
+              sizeLabel: formatFileSize(file.size),
+              textContent: text.slice(0, 25000)
+            });
+          } else {
+            showToast(`未対応のファイル形式です: ${file.name}`, 'error');
+            continue;
+          }
+          showToast(`「${file.name}」を参照ソースに追加しました`, 'success');
+        } catch (err) {
+          showToast(`「${file.name}」の読み込みに失敗しました: ${err.message}`, 'error');
+        }
+      }
+      renderAttachedFilesList();
+    }
+
+    function renderAttachedFilesList() {
+      if (appState.attachedFiles.length === 0) {
+        attachedFilesList.classList.add('hidden');
+        attachedFilesList.innerHTML = '';
+        return;
+      }
+
+      attachedFilesList.classList.remove('hidden');
+      attachedFilesList.innerHTML = appState.attachedFiles
+        .map((f) => {
+          const iconMap = {
+            pdf: '<i class="fa-solid fa-file-pdf text-rose-500"></i>',
+            docx: '<i class="fa-solid fa-file-word text-blue-600"></i>',
+            xlsx: '<i class="fa-solid fa-file-excel text-emerald-600"></i>',
+            txt: '<i class="fa-solid fa-file-lines text-slate-500"></i>'
+          };
+          return `
+            <div class="flex items-center justify-between bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs">
+              <div class="flex items-center space-x-2 min-w-0">
+                ${iconMap[f.ext] || iconMap.txt}
+                <span class="font-semibold text-slate-700 truncate">${escapeHtml(f.name)}</span>
+                <span class="text-[10px] text-slate-400 shrink-0">(${f.sizeLabel})</span>
+              </div>
+              <button
+                type="button"
+                data-remove-file="${f.id}"
+                class="text-slate-400 hover:text-rose-600 p-1 shrink-0 transition"
+                title="削除"
+              >
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+          `;
+        })
+        .join('');
+
+      attachedFilesList.querySelectorAll('[data-remove-file]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const removeId = btn.getAttribute('data-remove-file');
+          appState.attachedFiles = appState.attachedFiles.filter((f) => f.id !== removeId);
+          renderAttachedFilesList();
+          showToast('添付ファイルを削除しました', 'info');
+        });
+      });
+    }
+
+    // Web検索グラウンディングトグル同期
+    useSearchGroundingToggle.addEventListener('change', (e) => {
+      appState.useSearchGrounding = e.target.checked;
+      generateBtnText.textContent = appState.useSearchGrounding
+        ? '根拠を調査してスライドを生成'
+        : '入力情報・添付資料からスライドを生成';
     });
 
     // 画像自動挿入トグル同期
@@ -1007,8 +1333,11 @@
     // スライド構成生成メイン処理
     async function handleGeneratePresentation() {
       const topic = topicInput.value.trim();
-      if (!topic) {
-        showToast('プレゼンテーションのキーワードや説明文を入力してください', 'error');
+      const notebookText = notebookLmInput.value.trim();
+      const hasFiles = appState.attachedFiles.length > 0;
+
+      if (!topic && !notebookText && !hasFiles) {
+        showToast('キーワード、または参照資料（ファイル / NotebookLM）を入力してください', 'error');
         topicInput.focus();
         return;
       }
@@ -1027,24 +1356,26 @@
       const bodySlideCount = Math.max(2, totalSlides - 1);
       const profile = TARGET_PROFILES[appState.targetAudience] || TARGET_PROFILES.general;
       const presenterInfo = presenterRoleInput.value.trim();
+      const wantSearch = appState.useSearchGrounding;
 
-      loadingTitle.textContent = 'Webから最新情報・根拠を調査中...';
-      loadingSubtext.textContent = `「${profile.label}」向けに、曖昧な憶測を避けた事実ベースの構成を作成しています。`;
+      if (wantSearch) {
+        loadingTitle.textContent = hasFiles || notebookText
+          ? '添付資料・NotebookLMソースとWeb根拠を統合分析中...'
+          : 'Webから最新情報・根拠を調査中...';
+        loadingSubtext.textContent = `「${profile.label}」向けに、Google検索の最新情報と裏付けをもとに構成しています。`;
+      } else {
+        loadingTitle.textContent = hasFiles || notebookText
+          ? '添付資料・NotebookLMソースのみで構成を作成中...'
+          : '入力内容・医療知見ベースで構成を作成中...';
+        loadingSubtext.textContent = `Web検索を使用せず、「${profile.label}」向けに提供された資料・テーマに忠実なスライドを組み立てています。`;
+      }
+
+      const searchPolicyText = wantSearch
+        ? 'ユーザーから提供された参照資料（Word / Excel / PDF / NotebookLMメモ）の内容を最優先の一次情報として抽出し、さらに必要に応じてWeb検索（google_search）で最新の医療・制度・統計情報を補完したうえで'
+        : 'Web検索は行わず、ユーザーから提供された参照資料（Word / Excel / PDF / NotebookLMメモ）および確立された医療知識のみをもとに';
 
       const systemInstruction = `あなたは医療・ヘルスケア領域に精通したプレゼンテーション設計の専門家です。
-以下のルールを厳守し、Web検索（google_search）で最新の信頼できる医療・制度・統計情報を確認したうえで、一目で理解でき、大事な所だけざっくりと印象に残るスライド構成JSONを作成してください。
-
-【最重要ルール】
-1. 根拠と事実重視：曖昧な憶測や不確かな数値の捏造を避け、Web検索で裏付けのある情報・ガイドライン・制度・一般的医療知見に基づいて構成してください。
-2. 対象者別の最適化（${profile.label}）：
-   ${profile.instruction}
-3. 「一目で理解・ざっくり印象に残る」構成：
-   - 1スライド1メッセージ。長文や専門用語の羅列は避け、パッと見て要点が頭に入る短く力強い表現にしてください。
-   - 本編スライドはちょうど ${bodySlideCount} 枚作成してください。
-   - 各スライドの bullets は最大3項目、各項目は20〜35文字程度で簡潔にまとめてください。
-   - 各スライドに「一番伝えたい核心（takeaway）」を1文で添えてください。
-   - レイアウトは "bullets3"（要点3つ）、"twoColumn"（左右2カラムの対比・課題と対策など）、"highlight"（最重要メッセージ・キー数値の強調）のいずれかを内容に合わせて割り当ててください。
-4. 視覚的ピクトグラム指示（imagePrompt）：
+以下のルールを厳守し、${searchPolicyText}、一目で理解でき、大事な所だけざっくりと印象に残るスライド構成JSONを作成してください。
    - 各スライドのメッセージを直感的に伝えるための「シンプルでかわいらしいピクトグラム風イラスト」の描画指示（英語で18単語以内。1つの分かりやすいモチーフや丸みのあるかわいいアイコン・ピクトグラムを指定し、複雑な背景や文字・テキストは絶対に描かない指示にすること）を必ず含めてください。
 5. 出力フォーマット：
    - 必ず以下のJSON構造のみを出力してください（前後に余分な解説文は不要です）。
@@ -1076,7 +1407,41 @@
   ]
 }`;
 
-      const userQuery = `【発表対象者】${profile.label}\n【テーマ・メモ】${topic}\n【希望本編スライド数】${bodySlideCount}枚\n\n最新情報や根拠を確認のうえ、指定のJSON形式でスライド構成を作成してください。`;
+      // テキスト資料とPDFバイナリをGeminiのマルチモーダルparts配列に組み立て
+      let combinedPromptText = `【発表対象者】${profile.label}\n【希望本編スライド数】${bodySlideCount}枚\n`;
+      if (topic) {
+        combinedPromptText += `\n【テーマ・指示メモ】\n${topic}\n`;
+      }
+      if (notebookText) {
+        // NotebookLM特有の引用番号 [1], [1, 2] などを整理しつつ一次ソースとして渡す
+        const cleanedNotebook = notebookText.replace(/\[\d+(?:,\s*\d+)*\]/g, '');
+        combinedPromptText += `\n【NotebookLM（Gemini Notebook）からの要約・ソース】\n${cleanedNotebook.slice(0, 25000)}\n`;
+      }
+
+      const textDocs = appState.attachedFiles.filter((f) => f.textContent);
+      if (textDocs.length > 0) {
+        combinedPromptText += `\n【添付ドキュメント（Word / Excel / テキスト）抽出内容】\n`;
+        textDocs.forEach((doc) => {
+          combinedPromptText += `\n--- ファイル名: ${doc.name} ---\n${doc.textContent}\n`;
+        });
+      }
+
+      const pdfDocs = appState.attachedFiles.filter((f) => f.pdfBase64);
+      if (pdfDocs.length > 0) {
+        combinedPromptText += `\n※あわせて添付したPDFファイル（${pdfDocs.map((d) => d.name).join(', ')}）の内容・数値・図表も精査のうえスライド構成に反映してください。\n`;
+      }
+
+      combinedPromptText += `\n上記すべての情報と必要に応じた最新Web検索根拠をもとに、指定のJSON形式でスライド構成を作成してください。`;
+
+      const userParts = [{ text: combinedPromptText }];
+      pdfDocs.forEach((pdf) => {
+        userParts.push({
+          inlineData: {
+            mimeType: 'application/pdf',
+            data: pdf.pdfBase64
+          }
+        });
+      });
 
       const apiKey = getEffectiveApiKey();
 
@@ -1093,29 +1458,27 @@
       }
 
       try {
-        // まずWeb検索グラウンディング付きで試し、無料枠制限等で拒否されたら標準モードへ、
-        // それでも上限なら枠の大きい軽量モデルへ自動フォールバック
-        const attempts = [
-          { model: 'gemini-3.5-flash', grounding: true },
-          { model: 'gemini-3.5-flash', grounding: false },
-          { model: 'gemini-3.5-flash-lite', grounding: false }
-        ];
+        const attempts = wantSearch
+          ? [
+              { model: 'gemini-3.5-flash', grounding: true },
+              { model: 'gemini-3.5-flash', grounding: false },
+              { model: 'gemini-3.5-flash-lite', grounding: false }
+            ]
+          : [
+              { model: 'gemini-3.5-flash', grounding: false },
+              { model: 'gemini-3.5-flash-lite', grounding: false }
+            ];
         let response = null;
+        let usedSearchGrounding = false;
         let lastDetail = '';
         for (const attempt of attempts) {
-          if (!attempt.grounding) {
-            loadingTitle.textContent = '標準医療ナレッジモードへ切り替えて作成中...';
-            loadingSubtext.textContent = 'Web検索枠の制限を検知したため、確立された医療知見ベースでスライドを構成します。';
+          if (!attempt.grounding && wantSearch) {
+            loadingTitle.textContent = '添付資料＆標準ナレッジモードで作成中...';
+            loadingSubtext.textContent = '添付ソースと確立された医療知見ベースでスライドを構成します。';
           }
-          // フォールバック時はWeb検索できないため、検索前提の指示を医療知見ベースに置き換える
-          const instructionText = attempt.grounding
-            ? systemInstruction
-            : systemInstruction
-                .replace('Web検索（google_search）で最新の信頼できる医療・制度・統計情報を確認したうえで', '確立された医療知見・ガイドラインに基づいて')
-                .replace('Web検索で裏付けのある情報・ガイドライン・制度・一般的医療知見', '確立されたガイドライン・制度・一般的医療知見（最新統計や出典URLは捏造しないこと）');
           const body = {
-            contents: [{ parts: [{ text: userQuery }] }],
-            systemInstruction: { parts: [{ text: instructionText }] }
+            contents: [{ role: 'user', parts: userParts }],
+            systemInstruction: { parts: [{ text: systemInstruction }] }
           };
           if (attempt.grounding) body.tools = [{ google_search: {} }];
           response = await fetchWithRetry(
@@ -1126,7 +1489,7 @@
               body: JSON.stringify(body)
             }
           );
-          if (response.ok) break;
+          if (response.ok) { usedSearchGrounding = attempt.grounding; break; }
           try {
             const errBody = await response.clone().json();
             lastDetail = errBody?.error?.message || '';
@@ -1136,14 +1499,11 @@
           }
           if (![400, 403, 404, 429, 500, 503].includes(response.status)) break;
         }
-
         if (!response || !response.ok) {
           const status = response ? response.status : 0;
-          throw new Error(
-            status === 429
-              ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください'
-              : `APIリクエストエラー (HTTP ${status})${lastDetail ? ': ' + lastDetail.slice(0, 160) : ''}`
-          );
+          throw new Error(status === 429
+            ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください'
+            : `APIリクエストエラー (HTTP ${status})${lastDetail ? ': ' + lastDetail.slice(0, 160) : ''}`);
         }
 
         const result = await response.json();
@@ -1159,12 +1519,29 @@
         const extractedSources = [];
         const attributions = candidate?.groundingMetadata?.groundingAttributions || [];
         const seenUris = new Set();
+
+        // アップロードされたファイルやNotebookLMも参照ソース一覧の先頭に記録
+        appState.attachedFiles.forEach((f) => {
+          extractedSources.push({
+            uri: '',
+            title: `添付資料: ${f.name}`,
+            isLocalDoc: true
+          });
+        });
+        if (notebookText) {
+          extractedSources.push({
+            uri: 'https://notebooklm.google.com/',
+            title: 'NotebookLM（貼り付けソース）',
+            isLocalDoc: false
+          });
+        }
+
         for (const attr of attributions) {
           const uri = attr.web?.uri;
           const title = attr.web?.title || uri;
           if (uri && !seenUris.has(uri)) {
             seenUris.add(uri);
-            extractedSources.push({ uri, title });
+            extractedSources.push({ uri, title, isLocalDoc: false });
           }
         }
 
@@ -1204,7 +1581,9 @@
         showToast(
           usedSearchGrounding
             ? 'Web根拠をもとにスライド構成を作成しました！'
-            : '医療知見モードでスライド構成を作成しました！',
+            : wantSearch
+              ? '医療知見モードでスライド構成を作成しました！'
+              : '入力内容・添付資料をもとにスライド構成を作成しました！',
           'success'
         );
 
@@ -1586,17 +1965,24 @@
     // 参照Webソース描画
     function renderSources() {
       if (!appState.sources || appState.sources.length === 0) {
-        sourcesList.innerHTML = '<p class="text-slate-400 text-xs">Web検索グラウンディングによる参照リンクは対象検索時に表示されます。</p>';
+        sourcesList.innerHTML = '<p class="text-slate-400 text-xs">Web検索グラウンディングや添付資料の参照元がここに表示されます。</p>';
         return;
       }
       sourcesList.innerHTML = appState.sources
-        .map(
-          (src) => `
-          <a href="${escapeHtml(src.uri)}" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg bg-slate-50 hover:bg-medical-50 border border-slate-200/70 transition truncate text-trust-700 hover:underline">
-            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] mr-1.5"></i>${escapeHtml(src.title)}
-          </a>
-        `
-        )
+        .map((src) => {
+          if (src.isLocalDoc || !src.uri) {
+            return `
+              <div class="p-2 rounded-lg bg-medical-50/70 border border-medical-200/80 truncate text-medical-800 font-medium">
+                <i class="fa-solid fa-file-circle-check text-[11px] mr-1.5 text-medical-600"></i>${escapeHtml(src.title)}
+              </div>
+            `;
+          }
+          return `
+            <a href="${escapeHtml(src.uri)}" target="_blank" rel="noopener noreferrer" class="block p-2 rounded-lg bg-slate-50 hover:bg-medical-50 border border-slate-200/70 transition truncate text-trust-700 hover:underline">
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px] mr-1.5"></i>${escapeHtml(src.title)}
+            </a>
+          `;
+        })
         .join('');
     }
 
