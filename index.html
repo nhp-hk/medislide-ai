@@ -3,7 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MediSlide AI - 医療従事者向けプレゼン資料（PPTX）自動生成</title>
   <meta name="description" content="発表テーマと対象者を入れるだけで、医療・ヘルスケア向けスライド構成を自動生成し、PowerPoint（.pptx）でダウンロードできるWebアプリです。" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="MediSlide AI - 医療従事者向けPPTX自動生成" />
@@ -11,6 +10,7 @@
   <meta property="og:url" content="https://daisugimura.github.io/medislide-ai/" />
   <meta name="twitter:card" content="summary" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A9%BA%3C/text%3E%3C/svg%3E" />
+  <title>MediSlide AI - 医療従事者向けプレゼン資料（PPTX）自動生成</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts (Inter + Noto Sans JP) -->
@@ -111,7 +111,7 @@
             </span>
           </div>
           <p class="text-xs text-slate-500 truncate hidden md:block">
-            キーワード・対象者別トーンから「一目で伝わる」PowerPoint資料を自動作成
+            キーワード・Web根拠・対象者別トーンから「一目で伝わる」PowerPoint資料を自動作成
           </p>
         </div>
       </div>
@@ -120,12 +120,12 @@
         <button
           id="apiKeyBtn"
           type="button"
-          class="text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
-          title="Gemini APIキーを設定します"
+          class="text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 px-3 py-2 rounded-xl transition flex items-center space-x-1.5"
+          title="GitHub Pages等の外部サイトで使う場合にGemini APIキーを設定します"
         >
-          <i class="fa-solid fa-key"></i>
-          <span class="hidden sm:inline">APIキー設定</span>
-          <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-rose-500" aria-label="APIキー未設定"></span>
+          <i class="fa-solid fa-key text-amber-600"></i>
+          <span class="hidden md:inline">APIキー設定</span>
+          <span id="apiKeyStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
         </button>
 
         <button
@@ -151,50 +151,54 @@
     </div>
   </header>
 
-
-  <!-- APIキー設定モーダル -->
-  <div id="apiKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4" role="dialog" aria-modal="true" aria-labelledby="apiKeyModalTitle">
-    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <h2 id="apiKeyModalTitle" class="text-base font-extrabold text-slate-900 flex items-center gap-2">
-            <i class="fa-solid fa-key text-medical-600"></i> Gemini APIキー設定
-          </h2>
-          <p class="text-xs text-slate-500 mt-1 leading-relaxed">
-            このアプリを使うには、ご自身のGemini APIキーが必要です。キーはこのブラウザ内にだけ保存され、GoogleのAPI以外には送信されません。
-          </p>
-        </div>
-        <button id="apiKeyCloseBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1" aria-label="閉じる">
+  <!-- APIキー設定モーダル（GitHub Pages等の外部ホスティング運用向け） -->
+  <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900 flex items-center space-x-2">
+          <i class="fa-solid fa-key text-amber-500"></i>
+          <span>Gemini APIキー設定（外部公開・GitHub用）</span>
+        </h3>
+        <button id="closeApiKeyModalBtn" type="button" class="text-slate-400 hover:text-slate-600 p-1">
           <i class="fa-solid fa-xmark text-lg"></i>
         </button>
       </div>
-
-      <div class="bg-medical-50 border border-medical-200 rounded-xl p-3 text-xs text-slate-700 leading-relaxed">
-        APIキーは
-        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="font-bold text-medical-700 underline">Google AI Studio</a>
-        で無料で取得できます。「APIキーを作成」から発行したキーを、下に貼り付けて保存してください。
-      </div>
-
-      <div>
-        <label for="apiKeyInput" class="block text-xs font-bold text-slate-600 mb-1.5">Gemini APIキー</label>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        GitHub Pagesなどでこのアプリを動かす場合は、<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="font-bold text-medical-700 underline">Google AI Studio</a> で無料取得した Gemini APIキーを入力してください。キーはお使いのブラウザ内（localStorage）にのみ保存され、外部サーバーには送信されません。
+      </p>
+      <div class="space-y-1.5">
+        <label for="customApiKeyInput" class="block text-xs font-bold text-slate-700">Gemini API Key</label>
         <input
           type="password"
-          id="apiKeyInput"
-          autocomplete="off"
-          spellcheck="false"
-          placeholder="AIza..."
-          class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
+          id="customApiKeyInput"
+          placeholder="AIzaSy..."
+          class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20"
         />
-        <p id="apiKeySavedNote" class="hidden text-[11px] text-medical-700 mt-1.5 font-medium">保存済みのキーがあります。変更する場合だけ新しいキーを入力してください。</p>
       </div>
-
-      <div class="flex items-center gap-2 pt-1">
-        <button id="apiKeySaveBtn" type="button" class="flex-1 bg-medical-600 hover:bg-medical-700 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition">
-          保存する
+      <div class="flex items-center justify-between pt-2">
+        <button
+          id="clearApiKeyBtn"
+          type="button"
+          class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-3 py-2 rounded-lg hover:bg-rose-50 transition"
+        >
+          保存済みキーを削除
         </button>
-        <button id="apiKeyDeleteBtn" type="button" class="hidden text-sm font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-4 py-2.5 rounded-xl transition">
-          削除
-        </button>
+        <div class="flex items-center space-x-2">
+          <button
+            id="cancelApiKeyBtn"
+            type="button"
+            class="text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-xl transition"
+          >
+            キャンセル
+          </button>
+          <button
+            id="saveApiKeyBtn"
+            type="button"
+            class="text-xs font-bold text-white bg-medical-600 hover:bg-medical-700 px-4 py-2 rounded-xl shadow-xs transition"
+          >
+            ブラウザに保存
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -215,7 +219,7 @@
           <span class="w-6 h-6 rounded-full bg-medical-600 text-white text-xs font-bold flex items-center justify-center">1</span>
           <h2 class="text-base font-bold text-slate-900">発表のテーマと対象者を設定</h2>
         </div>
-        <span class="text-[11px] text-slate-400 font-medium">ガイドライン・根拠を意識した構成</span>
+        <span class="text-[11px] text-slate-400 font-medium">Web検索グラウンディング対応</span>
       </div>
 
       <!-- 1. 発表する相手（ターゲット）選択 -->
@@ -352,7 +356,7 @@
         class="w-full bg-gradient-to-r from-medical-600 to-trust-700 hover:from-medical-700 hover:to-trust-800 text-white font-bold py-3.5 px-5 rounded-xl shadow-md hover:shadow-lg transition flex items-center justify-center space-x-2.5 text-sm sm:text-base"
       >
         <i class="fa-solid fa-magnifying-glass-chart"></i>
-        <span>スライド構成を生成</span>
+        <span>根拠を調査してスライドを生成</span>
       </button>
 
       <!-- 根拠・設計ポリシー案内 -->
@@ -381,7 +385,7 @@
           ここに「一目で伝わる」スライドプレビューが表示されます
         </h3>
         <p class="text-sm text-slate-500 max-w-md mb-6 leading-relaxed">
-          左側にキーワードやメモを入力し、発表する相手を選んで<strong>「スライド構成を生成」</strong>を押してください。構成案を作成し、そのままPowerPoint（.pptx）として保存できます。
+          左側にキーワードやメモを入力し、発表する相手を選んで<strong>「根拠を調査してスライドを生成」</strong>を押してください。Web検索で裏付けを取った構成案を作成し、そのままPowerPoint（.pptx）として保存できます。
         </p>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full max-w-xl text-left">
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
@@ -406,7 +410,7 @@
           <i class="fa-solid fa-magnifying-glass text-medical-700 text-lg absolute inset-0 flex items-center justify-center"></i>
         </div>
         <h3 id="loadingTitle" class="text-base sm:text-lg font-bold text-slate-800 mb-1.5">
-          スライド構成を作成中...
+          Webから最新情報・根拠を調査中...
         </h3>
         <p id="loadingSubtext" class="text-xs sm:text-sm text-slate-500 max-w-md">
           発表対象者に合わせた表現と、一目で理解できるスライド構成を組み立てています。
@@ -551,8 +555,38 @@
       sources: [],
       currentSlideIndex: 0,
       isGenerating: false,
-      autoGenerateImages: false
+      autoGenerateImages: false,
+      customApiKey: ''
     };
+
+    const STORAGE_KEY_API = 'medislide_gemini_api_key';
+
+    // 保存済みAPIキーの読み込みとステータス反映
+    function loadSavedApiKey() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_API) || '';
+        appState.customApiKey = saved.trim();
+      } catch (e) {
+        appState.customApiKey = '';
+      }
+      updateApiKeyIndicator();
+    }
+
+    function updateApiKeyIndicator() {
+      const dot = document.getElementById('apiKeyStatusDot');
+      if (!dot) return;
+      if (appState.customApiKey) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        dot.title = 'APIキー設定済み';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        dot.title = '未設定（Canvas内では自動認証）';
+      }
+    }
+
+    function getEffectiveApiKey() {
+      return appState.customApiKey || "";
+    }
 
     // ターゲット別プロファイル定義
     const TARGET_PROFILES = {
@@ -602,74 +636,56 @@
     const imageUploadInput = document.getElementById('imageUploadInput');
 
     const apiKeyBtn = document.getElementById('apiKeyBtn');
-    const apiKeyStatusDot = document.getElementById('apiKeyStatusDot');
     const apiKeyModal = document.getElementById('apiKeyModal');
-    const apiKeyInput = document.getElementById('apiKeyInput');
-    const apiKeySavedNote = document.getElementById('apiKeySavedNote');
-    const apiKeySaveBtn = document.getElementById('apiKeySaveBtn');
-    const apiKeyDeleteBtn = document.getElementById('apiKeyDeleteBtn');
-    const apiKeyCloseBtn = document.getElementById('apiKeyCloseBtn');
+    const closeApiKeyModalBtn = document.getElementById('closeApiKeyModalBtn');
+    const cancelApiKeyBtn = document.getElementById('cancelApiKeyBtn');
+    const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+    const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+    const customApiKeyInput = document.getElementById('customApiKeyInput');
 
-    // Gemini APIキー（利用者ごとにブラウザ内 localStorage へ保存）
-    const GEMINI_API_KEY_STORAGE = 'medislide_gemini_api_key';
-    function getGeminiApiKey() {
-      try {
-        return (localStorage.getItem(GEMINI_API_KEY_STORAGE) || '').trim();
-      } catch (e) {
-        return '';
-      }
-    }
-    function refreshApiKeyUi() {
-      const hasKey = !!getGeminiApiKey();
-      apiKeyStatusDot.className = 'w-2 h-2 rounded-full ' + (hasKey ? 'bg-emerald-500' : 'bg-rose-500');
-      apiKeyStatusDot.setAttribute('aria-label', hasKey ? 'APIキー設定済み' : 'APIキー未設定');
-      apiKeySavedNote.classList.toggle('hidden', !hasKey);
-      apiKeyDeleteBtn.classList.toggle('hidden', !hasKey);
-    }
-    function openApiKeyModal() {
-      apiKeyInput.value = '';
-      refreshApiKeyUi();
+    // APIキー設定モーダル制御
+    loadSavedApiKey();
+
+    apiKeyBtn.addEventListener('click', () => {
+      customApiKeyInput.value = appState.customApiKey;
       apiKeyModal.classList.remove('hidden');
-      apiKeyModal.classList.add('flex');
-      setTimeout(() => apiKeyInput.focus(), 50);
-    }
+    });
+
     function closeApiKeyModal() {
       apiKeyModal.classList.add('hidden');
-      apiKeyModal.classList.remove('flex');
-      apiKeyInput.value = '';
     }
-    apiKeyBtn.addEventListener('click', openApiKeyModal);
-    apiKeyCloseBtn.addEventListener('click', closeApiKeyModal);
+
+    closeApiKeyModalBtn.addEventListener('click', closeApiKeyModal);
+    cancelApiKeyBtn.addEventListener('click', closeApiKeyModal);
     apiKeyModal.addEventListener('click', (e) => {
       if (e.target === apiKeyModal) closeApiKeyModal();
     });
-    apiKeySaveBtn.addEventListener('click', () => {
-      const key = apiKeyInput.value.trim();
-      if (!key) {
-        showToast('APIキーを入力してください', 'error');
-        apiKeyInput.focus();
-        return;
-      }
+
+    saveApiKeyBtn.addEventListener('click', () => {
+      const val = customApiKeyInput.value.trim();
+      appState.customApiKey = val;
       try {
-        localStorage.setItem(GEMINI_API_KEY_STORAGE, key);
-      } catch (e) {
-        showToast('このブラウザではキーを保存できませんでした', 'error');
-        return;
-      }
-      refreshApiKeyUi();
+        if (val) {
+          localStorage.setItem(STORAGE_KEY_API, val);
+        } else {
+          localStorage.removeItem(STORAGE_KEY_API);
+        }
+      } catch (e) {}
+      updateApiKeyIndicator();
       closeApiKeyModal();
-      showToast('APIキーをこのブラウザに保存しました', 'success');
+      showToast(val ? 'APIキーをブラウザに保存しました' : 'APIキーをクリアしました', 'success');
     });
-    apiKeyDeleteBtn.addEventListener('click', () => {
-      try { localStorage.removeItem(GEMINI_API_KEY_STORAGE); } catch (e) {}
-      refreshApiKeyUi();
+
+    clearApiKeyBtn.addEventListener('click', () => {
+      customApiKeyInput.value = '';
+      appState.customApiKey = '';
+      try {
+        localStorage.removeItem(STORAGE_KEY_API);
+      } catch (e) {}
+      updateApiKeyIndicator();
       closeApiKeyModal();
       showToast('保存済みのAPIキーを削除しました', 'info');
     });
-    apiKeyInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') apiKeySaveBtn.click();
-    });
-    refreshApiKeyUi();
 
     const emptyStateCard = document.getElementById('emptyStateCard');
     const loadingCard = document.getElementById('loadingCard');
@@ -843,18 +859,15 @@
       return JSON.parse(sanitized);
     }
 
-    let imageGenFailureNotified = false;
-
     // AI医療ピクトグラム生成関数 (gemini-3.1-flash-image)
     async function generateMedicalIllustration(conceptPrompt, targetKey) {
-      const apiKey = getGeminiApiKey();
-      if (!apiKey) return null;
+      const apiKey = getEffectiveApiKey();
       const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent';
       const styleGuide = TARGET_PROFILES[targetKey]?.imageStyle || TARGET_PROFILES.general.imageStyle;
       const fullPrompt = `One simple cute pictogram icon depicting: ${conceptPrompt}. Style: ${styleGuide}. Keep it minimal, charming, and easy to recognize at a glance. Strictly NO text, NO words, NO labels, NO numbers inside the image.`;
 
       try {
-        const res = await fetch(apiUrl, {
+        const res = await fetchWithRetry(apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
@@ -869,13 +882,7 @@
           })
         });
 
-        if (!res.ok) {
-          if (!imageGenFailureNotified) {
-            imageGenFailureNotified = true;
-            showToast('画像を生成できませんでした。画像生成には有料枠のGemini APIキーが必要です（無料キーでは利用できません）。スライド本文はそのまま使えます', 'error');
-          }
-          return null;
-        }
+        if (!res.ok) return null;
         const data = await res.json();
         const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData && p.inlineData.data);
         if (!part) return null;
@@ -1006,12 +1013,6 @@
         return;
       }
 
-      if (!getGeminiApiKey()) {
-        showToast('先にGemini APIキーを設定してください', 'error');
-        openApiKeyModal();
-        return;
-      }
-
       if (appState.isGenerating) return;
       appState.isGenerating = true;
       generateBtn.disabled = true;
@@ -1027,14 +1028,14 @@
       const profile = TARGET_PROFILES[appState.targetAudience] || TARGET_PROFILES.general;
       const presenterInfo = presenterRoleInput.value.trim();
 
-      loadingTitle.textContent = 'スライド構成を作成中...';
+      loadingTitle.textContent = 'Webから最新情報・根拠を調査中...';
       loadingSubtext.textContent = `「${profile.label}」向けに、曖昧な憶測を避けた事実ベースの構成を作成しています。`;
 
       const systemInstruction = `あなたは医療・ヘルスケア領域に精通したプレゼンテーション設計の専門家です。
-以下のルールを厳守し、信頼できる医療・制度・統計情報の知見に基づき、一目で理解でき、大事な所だけざっくりと印象に残るスライド構成JSONを作成してください。
+以下のルールを厳守し、Web検索（google_search）で最新の信頼できる医療・制度・統計情報を確認したうえで、一目で理解でき、大事な所だけざっくりと印象に残るスライド構成JSONを作成してください。
 
 【最重要ルール】
-1. 根拠と事実重視：曖昧な憶測や不確かな数値の捏造を避け、ガイドライン・制度・一般的医療知見に基づいて構成し、不確かな最新数値は断定せず、確認が必要な旨をspeakerNoteに含めてください。
+1. 根拠と事実重視：曖昧な憶測や不確かな数値の捏造を避け、Web検索で裏付けのある情報・ガイドライン・制度・一般的医療知見に基づいて構成してください。
 2. 対象者別の最適化（${profile.label}）：
    ${profile.instruction}
 3. 「一目で理解・ざっくり印象に残る」構成：
@@ -1049,81 +1050,103 @@
    - 必ず以下のJSON構造のみを出力してください（前後に余分な解説文は不要です）。
 
 {
-  "presentationTitle": "印象的なメインタイトル",
-  "subtitle": "対象者や目的が伝わる短いサブタイトル",
-  "presenter": "${presenterInfo || profile.label}",
-  "coverImagePrompt": "simple cute medical pictogram heart and care hands, minimal rounded shapes, no text",
+  "presentationTitle": "プレゼン全体の明確なタイトル",
+  "subtitle": "対象者に響く簡潔なサブタイトル",
+  "presenter": "${presenterInfo || '医療・ヘルスケア担当'}",
+  "coverImagePrompt": "simple cute medical pictogram icon representing the main theme, minimal rounded shapes, no text",
   "slides": [
     {
       "layout": "bullets3",
-      "kicker": "短いセクションラベル（例：現状と課題 / 結論 / 実践のポイント）",
-      "title": "一目で伝わるスライド見出し（25文字以内）",
-      "takeaway": "このスライドで一番覚えてほしい核心メッセージ（35文字以内）",
+      "kicker": "短い見出しラベル（例：現状と課題 / 3つのポイント）",
+      "title": "一目で結論がわかるスライド見出し（25文字以内）",
+      "takeaway": "このスライドで一番覚えてほしい一言（35文字以内）",
       "bullets": [
-        "簡潔な要点1（30文字以内）",
-        "簡潔な要点2（30文字以内）",
-        "簡潔な要点3（30文字以内）"
+        "要点1（簡潔で印象に残る表現）",
+        "要点2（簡潔で印象に残る表現）",
+        "要点3（簡潔で印象に残る表現）"
       ],
       "leftColumnTitle": "2カラム時の左見出し（例：これまでの課題）",
-      "leftColumnPoints": ["左要点1", "左要点2"],
+      "leftColumnPoints": ["左の要点1", "左の要点2"],
       "rightColumnTitle": "2カラム時の右見出し（例：これからの対策）",
-      "rightColumnPoints": ["右要点1", "右要点2"],
-      "highlightStat": "強調表示用の短い数値やキーワード（例：1日30分 / 3つの柱 / 早期発見）",
-      "imagePrompt": "simple cute pictogram icon of walking person and sunlight, rounded shapes, no text",
-      "speakerNote": "発表時にそのまま話せる自然な解説メモ（根拠や補足を含め80〜150文字程度）"
+      "rightColumnPoints": ["右の要点1", "右の要点2"],
+      "highlightStat": "highlightレイアウト時の強調フレーズや数値",
+      "imagePrompt": "simple cute pictogram icon representing this slide, minimal rounded shapes, no text",
+      "speakerNote": "発表者が話す際の自然なトーク例（100文字程度）"
     }
   ]
 }`;
 
-      const userQuery = `テーマ・キーワード・説明文：
-${topic}
+      const userQuery = `【発表対象者】${profile.label}\n【テーマ・メモ】${topic}\n【希望本編スライド数】${bodySlideCount}枚\n\n最新情報や根拠を確認のうえ、指定のJSON形式でスライド構成を作成してください。`;
 
-発表対象者：${profile.label}
-本編スライド枚数：${bodySlideCount}枚
+      const apiKey = getEffectiveApiKey();
 
-この内容について、対象者に響く簡潔で印象的なプレゼンテーション構成JSONを作成してください。`;
-
-      const apiKey = getGeminiApiKey();
-      // 無料枠でも使えるモデルを順に試す（上限に達したら次のモデルへ）
-      const modelCandidates = ['gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+      // 外部環境（GitHub Pages等）でAPIキー未設定の可能性がある場合の事前チェック
+      const isExternalHost = !window.location.hostname.includes('googleusercontent') && !window.location.hostname.includes('localhost') && window.location.protocol !== 'blob:';
+      if (isExternalHost && !apiKey) {
+        loadingCard.classList.add('hidden');
+        emptyStateCard.classList.remove('hidden');
+        appState.isGenerating = false;
+        generateBtn.disabled = false;
+        showToast('右上の「APIキー設定」からGemini APIキーを設定してください', 'error');
+        apiKeyModal.classList.remove('hidden');
+        return;
+      }
 
       try {
-        let result = null;
-        let lastError = null;
-        for (const model of modelCandidates) {
-          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-          const response = await fetchWithRetry(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: userQuery }] }],
-              systemInstruction: { parts: [{ text: systemInstruction }] }
-            })
-          });
-
-          if (response.ok) {
-            result = await response.json();
-            break;
+        // まずWeb検索グラウンディング付きで試し、無料枠制限等で拒否されたら標準モードへ、
+        // それでも上限なら枠の大きい軽量モデルへ自動フォールバック
+        const attempts = [
+          { model: 'gemini-3.5-flash', grounding: true },
+          { model: 'gemini-3.5-flash', grounding: false },
+          { model: 'gemini-3.5-flash-lite', grounding: false }
+        ];
+        let response = null;
+        let lastDetail = '';
+        for (const attempt of attempts) {
+          if (!attempt.grounding) {
+            loadingTitle.textContent = '標準医療ナレッジモードへ切り替えて作成中...';
+            loadingSubtext.textContent = 'Web検索枠の制限を検知したため、確立された医療知見ベースでスライドを構成します。';
           }
-
-          let detail = '';
+          // フォールバック時はWeb検索できないため、検索前提の指示を医療知見ベースに置き換える
+          const instructionText = attempt.grounding
+            ? systemInstruction
+            : systemInstruction
+                .replace('Web検索（google_search）で最新の信頼できる医療・制度・統計情報を確認したうえで', '確立された医療知見・ガイドラインに基づいて')
+                .replace('Web検索で裏付けのある情報・ガイドライン・制度・一般的医療知見', '確立されたガイドライン・制度・一般的医療知見（最新統計や出典URLは捏造しないこと）');
+          const body = {
+            contents: [{ parts: [{ text: userQuery }] }],
+            systemInstruction: { parts: [{ text: instructionText }] }
+          };
+          if (attempt.grounding) body.tools = [{ google_search: {} }];
+          response = await fetchWithRetry(
+            `https://generativelanguage.googleapis.com/v1beta/models/${attempt.model}:generateContent`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+              body: JSON.stringify(body)
+            }
+          );
+          if (response.ok) break;
           try {
-            const errBody = await response.json();
-            detail = errBody?.error?.message || '';
+            const errBody = await response.clone().json();
+            lastDetail = errBody?.error?.message || '';
           } catch (e) {}
-
-          if ([400, 401, 403].includes(response.status) && /api key/i.test(detail)) {
+          if (/api key/i.test(lastDetail) && [400, 401, 403].includes(response.status)) {
             throw new Error('APIキーが正しくないか、利用できない状態です。右上の「APIキー設定」からキーを確認してください');
           }
-          lastError = new Error(
-            response.status === 429
-              ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください'
-              : `APIリクエストエラー (HTTP ${response.status})${detail ? ': ' + detail.slice(0, 160) : ''}`
-          );
-          // 上限・モデル不可・一時障害のときだけ次のモデルを試す
-          if (![429, 404, 500, 503].includes(response.status)) throw lastError;
+          if (![400, 403, 404, 429, 500, 503].includes(response.status)) break;
         }
-        if (!result) throw lastError || new Error('APIから応答がありませんでした');
+
+        if (!response || !response.ok) {
+          const status = response ? response.status : 0;
+          throw new Error(
+            status === 429
+              ? 'APIの利用上限に達しました。少し時間をおいてから再度お試しください'
+              : `APIリクエストエラー (HTTP ${status})${lastDetail ? ': ' + lastDetail.slice(0, 160) : ''}`
+          );
+        }
+
+        const result = await response.json();
         const candidate = result.candidates?.[0];
         const rawText = candidate?.content?.parts?.map((p) => p.text || '').join('\n') || '';
 
@@ -1178,7 +1201,12 @@ ${topic}
         downloadMainBtn.disabled = false;
 
         renderWorkspace();
-        showToast('スライド構成を作成しました！内容は発表前に原典でご確認ください', 'success');
+        showToast(
+          usedSearchGrounding
+            ? 'Web根拠をもとにスライド構成を作成しました！'
+            : '医療知見モードでスライド構成を作成しました！',
+          'success'
+        );
 
         if (shouldGenImages) {
           generateAllSlideImagesInBackground(parsed);
@@ -1558,7 +1586,7 @@ ${topic}
     // 参照Webソース描画
     function renderSources() {
       if (!appState.sources || appState.sources.length === 0) {
-        sourcesList.innerHTML = '<p class="text-slate-400 text-xs">参照リンクがある場合はここに表示されます。発表前に原典・ガイドラインで内容をご確認ください。</p>';
+        sourcesList.innerHTML = '<p class="text-slate-400 text-xs">Web検索グラウンディングによる参照リンクは対象検索時に表示されます。</p>';
         return;
       }
       sourcesList.innerHTML = appState.sources
