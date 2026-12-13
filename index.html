@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MediSlide AI - 医療従事者向けプレゼン資料（PPTX）自動生成</title>
+  <meta name="description" content="発表テーマと対象者を入れるだけで、Web検索で根拠を確認しながら医療・ヘルスケア向けスライド構成を自動生成し、PowerPoint（.pptx）でダウンロードできるWebアプリです。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="MediSlide AI - 医療従事者向けPPTX自動生成" />
+  <meta property="og:description" content="テーマと対象者を入れるだけ。根拠を確認しながらスライド構成を作り、PPTXで保存できます。利用には各自のGemini APIキー（無料取得可）が必要です。" />
+  <meta property="og:url" content="https://daisugimura.github.io/medislide-ai/" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A9%BA%3C/text%3E%3C/svg%3E" />
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts (Inter + Noto Sans JP) -->
@@ -329,11 +336,11 @@
             <span class="text-[10px] bg-trust-600 text-white px-1.5 py-0.5 rounded font-semibold">ICON</span>
           </div>
           <p class="text-[11px] text-trust-800 mt-1 leading-tight">
-            複雑すぎない、シンプルでかわいらしいピクトグラム調の医療イラストを自動生成します（後から画像差し替えも可能）
+            シンプルでかわいらしいピクトグラム調の医療イラストを自動生成します（後から画像差し替えも可能）。※画像生成は有料枠のGemini APIキーが必要です。無料キーではOFFのままお使いください。
           </p>
         </div>
         <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input type="checkbox" id="useImageGenToggle" class="sr-only peer" checked />
+          <input type="checkbox" id="useImageGenToggle" class="sr-only peer" />
           <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-trust-600"></div>
         </label>
       </div>
@@ -544,7 +551,7 @@
       sources: [],
       currentSlideIndex: 0,
       isGenerating: false,
-      autoGenerateImages: true
+      autoGenerateImages: false
     };
 
     // ターゲット別プロファイル定義
@@ -836,18 +843,20 @@
       return JSON.parse(sanitized);
     }
 
+    let imageGenFailureNotified = false;
+
     // AI医療ピクトグラム生成関数 (gemini-3.1-flash-image)
     async function generateMedicalIllustration(conceptPrompt, targetKey) {
       const apiKey = getGeminiApiKey();
       if (!apiKey) return null;
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+      const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent';
       const styleGuide = TARGET_PROFILES[targetKey]?.imageStyle || TARGET_PROFILES.general.imageStyle;
       const fullPrompt = `One simple cute pictogram icon depicting: ${conceptPrompt}. Style: ${styleGuide}. Keep it minimal, charming, and easy to recognize at a glance. Strictly NO text, NO words, NO labels, NO numbers inside the image.`;
 
       try {
-        const res = await fetchWithRetry(apiUrl, {
+        const res = await fetch(apiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             contents: [{
               role: 'user',
@@ -860,7 +869,13 @@
           })
         });
 
-        if (!res.ok) return null;
+        if (!res.ok) {
+          if (!imageGenFailureNotified) {
+            imageGenFailureNotified = true;
+            showToast('画像を生成できませんでした。画像生成には有料枠のGemini APIキーが必要です（無料キーでは利用できません）。スライド本文はそのまま使えます', 'error');
+          }
+          return null;
+        }
         const data = await res.json();
         const part = data?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData && p.inlineData.data);
         if (!part) return null;
@@ -1069,12 +1084,12 @@ ${topic}
 この内容についてWeb検索で最新の根拠や関連情報を確認し、対象者に響く簡潔で印象的なプレゼンテーション構成JSONを作成してください。`;
 
       const apiKey = getGeminiApiKey();
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+      const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
 
       try {
         const response = await fetchWithRetry(apiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify({
             contents: [{ parts: [{ text: userQuery }] }],
             tools: [{ google_search: {} }],
@@ -1083,6 +1098,9 @@ ${topic}
         });
 
         if (!response.ok) {
+          if (response.status === 429) {
+            throw new Error('APIの利用上限に達しました。少し時間をおいてから再度お試しください');
+          }
           if ([400, 401, 403].includes(response.status)) {
             throw new Error('APIキーが正しくないか、利用できない状態です。右上の「APIキー設定」からキーを確認してください');
           }
