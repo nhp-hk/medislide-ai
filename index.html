@@ -124,8 +124,8 @@
           class="inline-flex items-center space-x-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 transition"
           title="GitHub Pages等で使う場合のAPIキー設定"
         >
-          <i class="fa-solid fa-key text-medical-600"></i>
-          <span id="apiKeyStatusLabel" class="hidden sm:inline">APIキー設定</span>
+          <i id="apiKeyStatusIcon" class="fa-solid fa-key text-amber-500"></i>
+          <span id="apiKeyStatusLabel" class="hidden sm:inline">APIキー未設定</span>
         </button>
 
         <button
@@ -212,17 +212,17 @@
           class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-medical-600 focus:ring-2 focus:ring-medical-500/20 resize-y"
         ></textarea>
 
-        <!-- 手持ちファイル（PDF / Word / Excel）アップロードエリア -->
+        <!-- 手持ちファイル（PDF / Word / Excel / PowerPoint / CSV / TXT）アップロードエリア -->
         <div class="mt-2.5">
           <div id="sourceDropZone" class="rounded-xl border border-dashed border-slate-300 hover:border-medical-500 bg-slate-50/80 hover:bg-medical-50/40 p-2.5 transition cursor-pointer">
-            <input type="file" id="sourceFileInput" multiple accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md" class="hidden" />
+            <input type="file" id="sourceFileInput" multiple accept=".pdf,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md" class="hidden" />
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center space-x-2 min-w-0">
                 <div class="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-medical-600 shrink-0">
                   <i class="fa-solid fa-file-arrow-up text-sm"></i>
                 </div>
                 <div class="min-w-0">
-                  <p class="text-xs font-bold text-slate-700 truncate">手持ち資料をソースとして添付（PDF / Word / Excel）</p>
+                  <p class="text-xs font-bold text-slate-700 truncate">手持ち資料を添付（PDF / Word / Excel / PPTX / CSV / TXT）</p>
                   <p class="text-[10px] text-slate-500 truncate">クリックまたはドラッグ＆ドロップ（複数ファイル可）</p>
                 </div>
               </div>
@@ -584,6 +584,18 @@
       <p class="text-xs text-slate-600 leading-relaxed">
         GitHub Pages などの外部Webサイト上でこのアプリを利用する場合は、Google AI Studio で取得したご自身の Gemini APIキーを入力してください。キーはお使いのブラウザ内（localStorage）にのみ安全に保存されます。
       </p>
+      <a
+        href="https://aistudio.google.com/apikey"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-between w-full px-3 py-2.5 rounded-xl bg-trust-50 hover:bg-trust-100 border border-trust-200 text-trust-800 text-xs font-bold transition"
+      >
+        <span class="flex items-center space-x-2">
+          <i class="fa-solid fa-arrow-up-right-from-square text-trust-600"></i>
+          <span>Google AI Studio でAPIキーを取得する（無料）</span>
+        </span>
+        <i class="fa-solid fa-chevron-right text-[10px] text-trust-500"></i>
+      </a>
       <div>
         <label for="apiKeyInputField" class="block text-xs font-bold text-slate-700 mb-1">Gemini API Key</label>
         <input
@@ -755,7 +767,7 @@
     const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
     const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
     const apiKeyStatusLabel = document.getElementById('apiKeyStatusLabel');
-
+    const apiKeyStatusIcon = document.getElementById('apiKeyStatusIcon');
     // =========================================================================
     // ユーティリティ関数
     // =========================================================================
@@ -958,17 +970,30 @@
     // =========================================================================
     // APIキー保存・モーダル制御
     // =========================================================================
+    function updateApiKeyButtonUI() {
+      const hasKey = Boolean(appState.customApiKey && appState.customApiKey.trim());
+      if (hasKey) {
+        openApiKeyModalBtn.className = 'inline-flex items-center space-x-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-2 rounded-xl border border-emerald-300 transition shadow-2xs';
+        if (apiKeyStatusIcon) apiKeyStatusIcon.className = 'fa-solid fa-circle-check text-emerald-600';
+        if (apiKeyStatusLabel) apiKeyStatusLabel.textContent = 'APIキー設定済';
+      } else {
+        openApiKeyModalBtn.className = 'inline-flex items-center space-x-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold px-3 py-2 rounded-xl border border-amber-300 transition';
+        if (apiKeyStatusIcon) apiKeyStatusIcon.className = 'fa-solid fa-key text-amber-500';
+        if (apiKeyStatusLabel) apiKeyStatusLabel.textContent = 'APIキー未設定';
+      }
+    }
+
     (function initStoredApiKey() {
       try {
         const saved = localStorage.getItem('medislide_gemini_api_key');
         if (saved) {
           appState.customApiKey = saved;
           apiKeyInputField.value = saved;
-          apiKeyStatusLabel.textContent = 'APIキー設定済';
         }
       } catch (e) {
         // localStorage利用不可環境は無視
       }
+      updateApiKeyButtonUI();
     })();
 
     openApiKeyModalBtn.addEventListener('click', () => {
@@ -985,16 +1010,15 @@
       try {
         if (val) {
           localStorage.setItem('medislide_gemini_api_key', val);
-          apiKeyStatusLabel.textContent = 'APIキー設定済';
           showToast('APIキーをブラウザに保存しました', 'success');
         } else {
           localStorage.removeItem('medislide_gemini_api_key');
-          apiKeyStatusLabel.textContent = 'APIキー設定';
           showToast('APIキーをクリアしました', 'info');
         }
       } catch (e) {
         showToast('ブラウザ設定により保存できませんでしたが、現在のセッションでは有効です', 'info');
       }
+      updateApiKeyButtonUI();
       apiKeyModal.classList.add('hidden');
     });
 
@@ -1004,7 +1028,7 @@
       try {
         localStorage.removeItem('medislide_gemini_api_key');
       } catch (e) {}
-      apiKeyStatusLabel.textContent = 'APIキー設定';
+      updateApiKeyButtonUI();
       showToast('保存されていたAPIキーを削除しました', 'info');
       apiKeyModal.classList.add('hidden');
     });
@@ -1111,6 +1135,15 @@
               sizeLabel: `${sizeKb}KB`,
               textContent: (result.value || '').slice(0, 18000)
             });
+          } else if (ext === 'pptx') {
+            const extractedPptxText = await extractTextFromPptx(file);
+            appState.attachedFiles.push({
+              id: fileId,
+              name: file.name,
+              type: 'PPTX',
+              sizeLabel: `${sizeKb}KB`,
+              textContent: extractedPptxText.slice(0, 18000)
+            });
           } else if (['xlsx', 'xls', 'csv'].includes(ext)) {
             const arrayBuffer = await file.arrayBuffer();
             const workbook = XLSX.read(arrayBuffer, { type: 'array' });
@@ -1124,7 +1157,7 @@
             appState.attachedFiles.push({
               id: fileId,
               name: file.name,
-              type: 'Excel',
+              type: ext === 'csv' ? 'CSV' : 'Excel',
               sizeLabel: `${sizeKb}KB`,
               textContent: combinedSheets.slice(0, 18000)
             });
@@ -1147,6 +1180,41 @@
         }
       }
       renderAttachedFilesList();
+    }
+
+    async function extractTextFromPptx(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      const slidePaths = Object.keys(zip.files)
+        .filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p))
+        .sort((a, b) => {
+          const numA = parseInt(a.match(/slide(\d+)\.xml/)?.[1] || '0', 10);
+          const numB = parseInt(b.match(/slide(\d+)\.xml/)?.[1] || '0', 10);
+          return numA - numB;
+        });
+
+      if (!slidePaths.length) {
+        throw new Error('PPTX内にスライドテキストが見つかりませんでした');
+      }
+
+      const chunks = [];
+      for (const path of slidePaths) {
+        const xmlText = await zip.file(path).async('text');
+        const num = path.match(/slide(\d+)\.xml/)?.[1] || '';
+        const textMatches = [...xmlText.matchAll(/<a:t[^>]*>([\s\S]*?)<\/a:t>/g)].map((m) =>
+          m[1]
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&')
+            .replace(/&quot;/g, '"')
+            .replace(/&apos;/g, "'")
+            .trim()
+        ).filter(Boolean);
+        if (textMatches.length) {
+          chunks.push(`[スライド ${num}]\n${textMatches.join(' ')}`);
+        }
+      }
+      return chunks.join('\n\n');
     }
 
     function readFileAsBase64(file) {
